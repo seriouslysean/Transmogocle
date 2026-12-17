@@ -88,7 +88,7 @@ end
 
 local function MarkFrame(frame)
 	--@debug@
-	local started, reads, created, buttons = debugprofilestop(), ns.reads or 0, ns.created or 0, 0
+	local started, reads, created, buttons, readMs = debugprofilestop(), ns.reads or 0, ns.created or 0, 0, ns.readMs or 0
 	--@end-debug@
 	for _, itemButton in frame:EnumerateValidItems() do
 		MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID()))
@@ -101,7 +101,8 @@ local function MarkFrame(frame)
 	local ms = debugprofilestop() - started
 	if ms >= 5 then
 		ns.toolkit:Trace(ns.module, "bag marks slow", "ms", ("%.1f"):format(ms), "frame", frame:GetName(),
-			"buttons", buttons, "reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created)
+			"buttons", buttons, "reads", (ns.reads or 0) - reads, "read_ms", ("%.1f"):format((ns.readMs or 0) - readMs),
+			"created", (ns.created or 0) - created)
 	end
 	--@end-debug@
 end
@@ -119,7 +120,7 @@ end
 -- the marks of buttons the pool released on a tab change, a page change or a locked bank.
 local function MarkBankPage()
 	--@debug@
-	local started, reads, created, buttons = debugprofilestop(), ns.reads or 0, ns.created or 0, 0
+	local started, reads, created, buttons, readMs = debugprofilestop(), ns.reads or 0, ns.created or 0, 0, ns.readMs or 0
 	--@end-debug@
 	for itemButton in pairs(bankButtons) do
 		if not itemButton:IsVisible() then
@@ -152,7 +153,7 @@ local function MarkBankPage()
 	local ms = debugprofilestop() - started
 	if ms >= 5 then
 		ns.toolkit:Trace(ns.module, "bank marks slow", "ms", ("%.1f"):format(ms), "buttons", buttons,
-			"reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created)
+			"reads", (ns.reads or 0) - reads, "read_ms", ("%.1f"):format((ns.readMs or 0) - readMs), "created", (ns.created or 0) - created)
 	end
 	--@end-debug@
 end

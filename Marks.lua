@@ -228,9 +228,13 @@ end
 local function ClipFor(rewardsFrame)
 	local clip = ClipOf(rewardsFrame)
 	-- Blizzard moves one rewards frame between the quest giver's panels and the quest log (Mainline/QuestInfo.lua, QuestInfo_Display).
+	-- It shows the frame before it moves it into place (QuestInfo_Display), so for a moment no area holds it.
 	local area = rewardsFrame:GetParent()
-	while not (area:IsObjectType("ScrollFrame") or area:DoesClipChildren()) do
+	while area and not (area:IsObjectType("ScrollFrame") or area:DoesClipChildren()) do
 		area = area:GetParent()
+	end
+	if not area then
+		return nil
 	end
 	clip:ClearAllPoints()
 	clip:SetAllPoints(area)
@@ -286,6 +290,9 @@ local function MarkQuestRewards()
 	local items = {}
 	--@end-debug@
 	local clip = ClipFor(rewardsFrame)
+	if not clip then
+		return
+	end
 	for _, itemButton in ipairs(rewardsFrame.RewardButtons) do
 		questButtons[itemButton] = true
 		local link

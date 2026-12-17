@@ -43,12 +43,12 @@ local function Hide(itemButton)
 	end
 end
 
-local function Mark(itemButton, parent)
+local function Mark(itemButton, parent, corner)
 	local mark = marks[itemButton]
 	if not mark then
 		mark = CreateFrame("Frame", nil, parent or holder)
 		mark:SetSize(MARK_SIZE, MARK_SIZE)
-		mark:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", OVERHANG, OVERHANG)
+		mark:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", OVERHANG, OVERHANG)
 		mark.Outline = {}
 		for index, shift in ipairs(OUTLINE) do
 			local shadow = mark:CreateTexture(nil, "OVERLAY", nil, 1)
@@ -67,13 +67,13 @@ local function Mark(itemButton, parent)
 	return mark
 end
 
-local function MarkButton(itemButton, link, parent)
+local function MarkButton(itemButton, link, parent, corner)
 	local state = ns.db.enabled ~= false and itemButton:IsVisible() and ns.StateFor(link)
 	if not state or (OWNED[state] and not ns.db.ownedChecks) then
 		Hide(itemButton)
 		return state
 	end
-	local mark = Mark(itemButton, parent)
+	local mark = Mark(itemButton, parent, corner)
 	-- Blizzard scales bag frames down to fit the screen, and the mark's parent is not the bag.
 	mark:SetScale(itemButton:GetEffectiveScale() / mark:GetParent():GetEffectiveScale())
 	mark:SetFrameStrata(ABOVE_BAGS)
@@ -296,7 +296,8 @@ local function MarkQuestRewards()
 				link = GetQuestItemLink(itemButton.type, itemButton:GetID())
 			end
 		end
-		local state = MarkButton(itemButton, link, clip)
+		-- A reward button is its icon and its name plate side by side (Mainline/QuestInfo.xml, LargeItemButtonTemplate).
+		local state = MarkButton(itemButton, link, clip, itemButton.Icon)
 		--@debug@
 		if link and itemButton:IsVisible() then
 			table.insert(items, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))

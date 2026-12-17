@@ -22,9 +22,6 @@ local holder = CreateFrame("Frame", nil, UIParent)
 
 -- Per Blizzard item button, kept here and never as a field on their frame.
 local marks = setmetatable({}, { __mode = "k" })
---@debug@
-local placementTraced = false
---@end-debug@
 
 -- Every bag frame, read from the frames themselves, which Blizzard makes at load from XML. Blizzard's
 -- enumerator builds its list lazily, and a list our code built would be read by Blizzard's own bag code
@@ -70,19 +67,6 @@ local function MarkButton(itemButton)
 	mark.Icon:SetAtlas(ATLAS[state])
 	mark:SetAlpha(ALPHA[state])
 	mark:Show()
-	--@debug@
-	if not placementTraced then
-		placementTraced = true
-		local atlas = C_Texture.GetAtlasInfo(ATLAS[state])
-		local width, height = mark:GetSize()
-		ns.toolkit:Trace(ns.module, "mark placed", "state", state, "atlas_found", atlas and true or false,
-			"icon_atlas", mark.Icon:GetAtlas(), "width", width, "height", height, "scale", mark:GetScale(),
-			"junk_width", (itemButton.JunkIcon:GetSize()), "strata", mark:GetFrameStrata(), "level", mark:GetFrameLevel(),
-			"button_strata", itemButton:GetFrameStrata(), "button_level", itemButton:GetFrameLevel(),
-			"visible", mark:IsVisible(), "holder_visible", holder:IsVisible(), "alpha", mark:GetEffectiveAlpha(),
-			"left", mark:GetLeft(), "top", mark:GetTop(), "button_left", itemButton:GetLeft(), "button_top", (itemButton:GetTop()))
-	end
-	--@end-debug@
 end
 
 local function MarkFrame(frame)
@@ -98,18 +82,9 @@ local function MarkFrame(frame)
 end
 
 local function HideFrame(frame)
-	--@debug@
-	local count = 0
-	--@end-debug@
 	for _, itemButton in frame:EnumerateValidItems() do
-		--@debug@
-		if marks[itemButton] and marks[itemButton]:IsShown() then count = count + 1 end
-		--@end-debug@
 		Hide(itemButton)
 	end
-	--@debug@
-	ns.toolkit:Trace(ns.module, "marks hidden", "frame", frame:GetName(), "shown_before", count)
-	--@end-debug@
 end
 
 -- Every open bag's items again, and no mark left on a button that is gone.
@@ -124,18 +99,6 @@ local function RefreshAll()
 			MarkFrame(frame)
 		end
 	end
-	--@debug@
-	local shown, first = 0, nil
-	for itemButton, mark in pairs(marks) do
-		if mark:IsVisible() then
-			shown = shown + 1
-			first = first or itemButton
-		end
-	end
-	ns.toolkit:Trace(ns.module, "marks shown", "count", shown, "combined_shown", ContainerFrameCombinedBags:IsShown(),
-		"combined_level", ContainerFrameCombinedBags:GetFrameLevel(), "button_level", first and first:GetFrameLevel(),
-		"mark_level", first and marks[first]:GetFrameLevel())
-	--@end-debug@
 end
 ns.RefreshMarks = RefreshAll
 

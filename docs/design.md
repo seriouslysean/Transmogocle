@@ -59,7 +59,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 | 1 | Bags | | done |
 | 2 | Bank | | in test |
 | 3 | Loot window | mobs, containers, chests and other objects | next |
-| 4 | Merchant and buyback | town vendors | |
+| 4 | Merchant and buyback | town vendors | in test |
 | 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | |
 | 6 | Quest rewards | quest giver and quest log | |
 | 7 | Mail | inbox items and an open letter's items | |

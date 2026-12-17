@@ -1,4 +1,4 @@
--- Marks on bag and bank items: the wardrobe icon for a look to learn, and with the option a check for an owned look, in the
+-- Marks on bag, bank and merchant items: the wardrobe icon for a look to learn, and with the option a check for an owned look, in the
 -- item's top-right corner (docs/design.md, "Marks").
 local _, ns = ...
 
@@ -67,9 +67,8 @@ local function Mark(itemButton)
 	return mark
 end
 
-local function MarkButton(itemButton, bagID, slotID)
-	local state = ns.db.enabled ~= false and itemButton:IsVisible()
-		and ns.StateFor(C_Container.GetContainerItemLink(bagID, slotID))
+local function MarkButton(itemButton, link)
+	local state = ns.db.enabled ~= false and itemButton:IsVisible() and ns.StateFor(link)
 	if not state or (OWNED[state] and not ns.db.ownedChecks) then
 		Hide(itemButton)
 		return
@@ -91,7 +90,7 @@ local function MarkFrame(frame)
 	local started, reads, created, buttons = debugprofilestop(), ns.reads or 0, ns.created or 0, 0
 	--@end-debug@
 	for _, itemButton in frame:EnumerateValidItems() do
-		MarkButton(itemButton, itemButton:GetBagID(), itemButton:GetID())
+		MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID()))
 		--@debug@
 		buttons = buttons + 1
 		--@end-debug@
@@ -111,7 +110,7 @@ local bankButtons = setmetatable({}, { __mode = "k" })
 
 local function MarkBankButton(itemButton)
 	bankButtons[itemButton] = true
-	MarkButton(itemButton, itemButton:GetBankTabID(), itemButton:GetContainerSlotID())
+	MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBankTabID(), itemButton:GetContainerSlotID()))
 end
 
 -- A page is drawn by setting each button up before showing it, so the per-button hook sees it hidden
@@ -157,6 +156,36 @@ local function MarkBankPage()
 	--@end-debug@
 end
 
+-- The merchant's buttons are fixed and named, and one draw fills a whole page (Mainline/MerchantFrame.lua).
+local function MarkMerchantPage()
+	--@debug@
+	local started, reads, created = debugprofilestop(), ns.reads or 0, ns.created or 0
+	local items = {}
+	--@end-debug@
+	local buyback = MerchantFrame.selectedTab ~= 1
+	for i = 1, math.max(MERCHANT_ITEMS_PER_PAGE, BUYBACK_ITEMS_PER_PAGE) do
+		local itemButton, link = _G["MerchantItem" .. i .. "ItemButton"], nil
+		if buyback then
+			link = GetBuybackItemLink(i)
+		elseif i <= MERCHANT_ITEMS_PER_PAGE then
+			link = GetMerchantItemLink((MerchantFrame.page - 1) * MERCHANT_ITEMS_PER_PAGE + i)
+		end
+		MarkButton(itemButton, link)
+		--@debug@
+		if link and itemButton:IsVisible() then
+			table.insert(items, C_Item.GetItemInfoInstant(link) .. ":" .. tostring(ns.StateFor(link)))
+		end
+		--@end-debug@
+	end
+	-- The newest sale, shown beside the merchant's own page.
+	MarkButton(MerchantBuyBackItemItemButton, not buyback and GetBuybackItemLink(GetNumBuybackItems()) or nil)
+	--@debug@
+	ns.toolkit:Time(ns.module, "merchant marks", started)
+	ns.toolkit:Trace(ns.module, "merchant page", "ms", ("%.1f"):format(debugprofilestop() - started), "buyback", buyback,
+		"reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created, "items", (table.concat(items, ",")))
+	--@end-debug@
+end
+
 local function HideFrame(frame)
 	for _, itemButton in frame:EnumerateValidItems() do
 		Hide(itemButton)
@@ -179,6 +208,9 @@ local function RefreshAll()
 		if itemButton:IsVisible() then
 			MarkBankButton(itemButton)
 		end
+	end
+	if MerchantFrame:IsVisible() then
+		MarkMerchantPage()
 	end
 end
 ns.RefreshMarks = RefreshAll
@@ -203,6 +235,10 @@ function ns.InitMarks()
 	hooksecurefunc(BankPanel, "GenerateItemSlotsForSelectedTab", MarkBankPage)
 	hooksecurefunc(BankPanel, "RefreshBankPanel", MarkBankPage)
 	BankPanel:HookScript("OnHide", MarkBankPage)
+	-- Each merchant draw, for a page turn, a tab change or a purchase (Mainline/MerchantFrame.lua).
+	hooksecurefunc("MerchantFrame_UpdateMerchantInfo", MarkMerchantPage)
+	hooksecurefunc("MerchantFrame_UpdateBuybackInfo", MarkMerchantPage)
+	MerchantFrame:HookScript("OnHide", MarkMerchantPage)
 	-- Blizzard scales the other open bags again on each open and close, so both redraw.
 	EventRegistry:RegisterCallback("ContainerFrame.OpenBag", Refresh, ns)
 	EventRegistry:RegisterCallback("ContainerFrame.CloseBag", function(_, frame)

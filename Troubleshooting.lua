@@ -19,7 +19,7 @@ end
 -- Mark gallery: candidate badge designs, one row each, on real icons from the player's bags at the bags' own scale,
 -- for the three states. Each row ends with one icon per state at 2.5x, for shape only. Shown beside the bags while
 -- they are open. Plain textures only, so the gamepad cursor never stops on it.
-local CHECK, X = "common-icon-checkmark", "common-icon-redx"
+local CHECK = "common-icon-checkmark"
 local YELLOW_CHECK = "activities-icon-checkmark-small-yellow"
 local STATES = { "have", "other_item", "learnable" }
 local ITEM_SIZE = 37
@@ -29,51 +29,85 @@ local ZOOM = 2.5
 local ROW = 37 * ZOOM + 12
 local LEFT = 130
 
--- A glyph with a 1-unit black outline drawn from four shifted copies, as Blizzard's bag corner icons carry their
--- own edge. Full-colour icons draw without the outline.
-local function Mark(parent, icon, atlas, size, corner, outline)
-	local sign = corner == "TOPRIGHT" and 1 or -1
-	local x, y = 2 * sign, 2 * sign
-	if outline then
-		for _, offset in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+local MOG = "lootroll-icon-transmog"
+local CIRCLE_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+local SIZE = 14
+
+-- A flat colour cut to a circle by Blizzard's round mask, so no borrowed bevel or ring art.
+local function Disc(parent, size, color, alpha)
+	local disc = parent:CreateTexture(nil, "OVERLAY", nil, 0)
+	disc:SetColorTexture(color[1], color[2], color[3], alpha)
+	disc:SetSize(size, size)
+	local mask = parent:CreateMaskTexture()
+	mask:SetTexture(CIRCLE_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetAllPoints(disc)
+	disc:AddMaskTexture(mask)
+	return disc
+end
+
+-- One state's mark at the top-right corner. spec: atlas, size, offset (overhang), outline, tint, desaturate,
+-- disc (size, colour, alpha) behind it.
+local function Mark(parent, icon, spec)
+	local size, offset = spec.size or SIZE, spec.offset or 2
+	local anchor = icon
+	if spec.disc then
+		anchor = Disc(parent, spec.disc[1], spec.disc[2], spec.disc[3])
+		anchor:SetPoint("TOPRIGHT", icon, "TOPRIGHT", offset, offset)
+	end
+	local function Place(texture, dx, dy)
+		if spec.disc then
+			texture:SetPoint("CENTER", anchor, "CENTER", dx, dy)
+		else
+			texture:SetPoint("TOPRIGHT", icon, "TOPRIGHT", offset + dx, offset + dy)
+		end
+	end
+	if spec.outline then
+		for _, shift in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
 			local shadow = parent:CreateTexture(nil, "OVERLAY", nil, 1)
-			shadow:SetAtlas(atlas)
+			shadow:SetAtlas(spec.atlas)
 			shadow:SetSize(size, size)
-			shadow:SetPoint(corner, icon, corner, x + offset[1], y + offset[2])
 			shadow:SetVertexColor(0, 0, 0)
+			Place(shadow, shift[1], shift[2])
 		end
 	end
 	local glyph = parent:CreateTexture(nil, "OVERLAY", nil, 3)
-	glyph:SetAtlas(atlas)
+	glyph:SetAtlas(spec.atlas)
 	glyph:SetSize(size, size)
-	glyph:SetPoint(corner, icon, corner, x, y)
+	glyph:SetDesaturated(spec.desaturate or false)
+	if spec.tint then glyph:SetVertexColor(spec.tint[1], spec.tint[2], spec.tint[3]) end
+	Place(glyph, 0, 0)
 end
 
--- Each set: the glyph per state (false leaves that state unmarked), the corner, and whether it takes an outline.
--- lootroll-icon-transmog is the wardrobe's own appearance icon (Blizzard_Wardrobe.xml:694);
--- lootroll-toast-icon-transmog-up is the group loot Transmog roll button (GroupLootFrame.xml:542).
+local HAVE = { atlas = CHECK, outline = true }
+local OTHER = { atlas = YELLOW_CHECK, outline = true }
+local DARK = { 0.04, 0.035, 0.03 }
+
+-- Treatments of the wardrobe's appearance icon (Blizzard_Wardrobe.xml:694), all top right. Each row gives the
+-- mark per state; false leaves that state unmarked.
 local DESIGNS = {
-	{ label = "1 row 4\ntop right", corner = "TOPRIGHT", glyphs = { CHECK, YELLOW_CHECK, X }, outline = true },
-	{ label = "2 row 4\nbottom left", corner = "BOTTOMLEFT", glyphs = { CHECK, YELLOW_CHECK, X }, outline = true },
-	{ label = "3 wardrobe icon\nfor learnable", corner = "BOTTOMLEFT",
-		glyphs = { CHECK, YELLOW_CHECK, "lootroll-icon-transmog" }, outline = true },
-	{ label = "4 transmog roll\nbutton for learnable", corner = "BOTTOMLEFT",
-		glyphs = { CHECK, YELLOW_CHECK, "lootroll-toast-icon-transmog-up" } },
-	{ label = "5 plus\nfor learnable", corner = "BOTTOMLEFT", glyphs = { CHECK, YELLOW_CHECK, "common-icon-plus" },
-		outline = true },
-	{ label = "6 star\nfor learnable", corner = "BOTTOMLEFT",
-		glyphs = { CHECK, YELLOW_CHECK, "campcollection-icon-star" } },
-	{ label = "7 only learnable\nwardrobe icon", corner = "BOTTOMLEFT",
-		glyphs = { false, false, "lootroll-icon-transmog" }, outline = true },
-	{ label = "8 only learnable\ntransmog roll button", corner = "BOTTOMLEFT",
-		glyphs = { false, false, "lootroll-toast-icon-transmog-up" } },
+	{ label = "1 mog 14\noutline", marks = { HAVE, OTHER, { atlas = MOG, outline = true } } },
+	{ label = "2 mog 14\nno outline", marks = { HAVE, OTHER, { atlas = MOG } } },
+	{ label = "3 mog 17\noverhang 4", marks = { HAVE, OTHER, { atlas = MOG, size = 17, offset = 4, outline = true } } },
+	{ label = "4 mog 12 on\ndark disc 16", marks = { HAVE, OTHER, { atlas = MOG, size = 12, offset = 3,
+		disc = { 16, DARK, 0.96 } } } },
+	{ label = "5 mog 14 on\nsoft shadow 20", marks = { HAVE, OTHER, { atlas = MOG, offset = 3,
+		disc = { 20, { 0, 0, 0 }, 0.55 } } } },
+	{ label = "6 mog for all\ngreen, gold, colour", marks = {
+		{ atlas = MOG, outline = true, desaturate = true, tint = { 0.3, 1, 0.3 } },
+		{ atlas = MOG, outline = true, desaturate = true, tint = { 1, 0.82, 0 } },
+		{ atlas = MOG, outline = true } } },
+	{ label = "7 mog for all\ngrey, gold, colour", marks = {
+		{ atlas = MOG, outline = true, desaturate = true, tint = { 0.6, 0.6, 0.6 } },
+		{ atlas = MOG, outline = true, desaturate = true, tint = { 1, 0.82, 0 } },
+		{ atlas = MOG, outline = true } } },
+	{ label = "8 only learnable\nmog 17 overhang 4", marks = { false, false,
+		{ atlas = MOG, size = 17, offset = 4, outline = true } } },
 }
-local SIZE = 14
 
 local function Draw(parent, icon, design, column)
-	local atlas = design.glyphs[column]
-	if atlas then
-		Mark(parent, icon, atlas, SIZE, design.corner, design.outline and atlas ~= "lootroll-toast-icon-transmog-up")
+	local spec = design.marks[column]
+	if spec then
+		Mark(parent, icon, spec)
 	end
 end
 
@@ -142,10 +176,8 @@ local function BuildGallery()
 		end
 	end
 	local missing = {}
-	for _, design in ipairs(DESIGNS) do
-		for _, atlas in ipairs(design.glyphs) do
-			if atlas and not C_Texture.GetAtlasInfo(atlas) then table.insert(missing, atlas) end
-		end
+	for _, atlas in ipairs({ CHECK, YELLOW_CHECK, MOG }) do
+		if not C_Texture.GetAtlasInfo(atlas) then table.insert(missing, atlas) end
 	end
 	ns.toolkit:Trace(ns.module, "gallery shown", "designs", #DESIGNS, "icons", #icons, "missing",
 		(table.concat(missing, ",")))

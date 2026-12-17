@@ -83,6 +83,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 - The loot window marks from events, not `ScrollUtil.AddInitializedFrameCallback`. That call stores our function in the ScrollBox's callback table (`Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua`), and the rules forbid writing into Blizzard's lists.
 - A loot mark outside the ScrollBox's rect hides. A row whose slot type is `None` has no `Item` and gets no mark.
 - Buyback links come from `GetBuybackItemLink`.
+- Mark Blizzard's windows only. A window another addon draws in place of Blizzard's gets no marks.
 - Quest reward marks sit in our own clipping frame over the scroll frame that holds the rewards. A reward scrolled out of view loses its mark with it.
 - Under the Gamepad UI the roll frames hide (`GroupLootContainer_InitGamepad`). Rolls show instead in `GamepadGroupLootRollFrame`, a ScrollBox list toggled by `ToggleLootRollFrame` (`Mainline/GroupLootFrame.lua`). Its rows are a second roll surface, built after the first five work on the Deck.
 - Mail, auction house and trade come after these work on the Deck.

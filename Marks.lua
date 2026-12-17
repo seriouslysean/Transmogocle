@@ -60,6 +60,9 @@ local function Mark(itemButton)
 		mark.Icon = mark:CreateTexture(nil, "OVERLAY", nil, 3)
 		mark.Icon:SetAllPoints()
 		marks[itemButton] = mark
+		--@debug@
+		ns.created = (ns.created or 0) + 1
+		--@end-debug@
 	end
 	return mark
 end
@@ -85,13 +88,21 @@ end
 
 local function MarkFrame(frame)
 	--@debug@
-	local started = debugprofilestop()
+	local started, reads, created, buttons = debugprofilestop(), ns.reads or 0, ns.created or 0, 0
 	--@end-debug@
 	for _, itemButton in frame:EnumerateValidItems() do
 		MarkButton(itemButton)
+		--@debug@
+		buttons = buttons + 1
+		--@end-debug@
 	end
 	--@debug@
 	ns.toolkit:Time(ns.module, "bag marks", started)
+	local ms = debugprofilestop() - started
+	if ms >= 5 then
+		ns.toolkit:Trace(ns.module, "bag marks slow", "ms", ("%.1f"):format(ms), "frame", frame:GetName(),
+			"buttons", buttons, "reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created)
+	end
 	--@end-debug@
 end
 

@@ -71,6 +71,9 @@ function ns.StateFor(link)
 	if state ~= nil then
 		return state
 	end
+	--@debug@
+	ns.reads = (ns.reads or 0) + 1
+	--@end-debug@
 	local info, canCollect
 	state, info, canCollect = ReadState(source)
 	if state ~= nil then

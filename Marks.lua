@@ -203,12 +203,12 @@ local function MarkMerchantPage()
 	--@end-debug@
 end
 
--- Quest rewards sit in a scroll frame, which clips them. Our own frame over that area clips their marks the same way.
+-- Quest rewards and loot rows sit in areas that clip them. Our own frame over that area clips their marks the same way.
 local clips = setmetatable({}, { __mode = "k" })
 local questButtons = setmetatable({}, { __mode = "k" })
 
-local function ClipOf(rewardsFrame)
-	local clip = clips[rewardsFrame]
+local function ClipOf(frame)
+	local clip = clips[frame]
 	if not clip then
 		clip = CreateFrame("Frame", nil, UIParent)
 		clip:SetClipsChildren(true)
@@ -220,16 +220,17 @@ local function ClipOf(rewardsFrame)
 		alpha:SetFromAlpha(0)
 		alpha:SetToAlpha(1)
 		alpha:SetDuration(QUESTINFO_FADE_IN)
-		clips[rewardsFrame] = clip
+		clips[frame] = clip
 	end
 	return clip
 end
 
-local function ClipFor(rewardsFrame)
-	local clip = ClipOf(rewardsFrame)
+-- The clip covers the nearest area above the frame that clips what it holds.
+local function ClipFor(frame)
+	local clip = ClipOf(frame)
 	-- Blizzard moves one rewards frame between the quest giver's panels and the quest log (Mainline/QuestInfo.lua, QuestInfo_Display).
 	-- It shows the frame before it moves it into place (QuestInfo_Display), so for a moment no area holds it.
-	local area = rewardsFrame:GetParent()
+	local area = frame:GetParent()
 	while area and not (area:IsObjectType("ScrollFrame") or area:DoesClipChildren()) do
 		area = area:GetParent()
 	end
@@ -319,13 +320,56 @@ local function MarkQuestRewards()
 	--@end-debug@
 end
 
+-- The loot window's rows come and go from a scroll box (Mainline/LootFrame.lua), which clips them like quest rewards.
+local lootButtons = setmetatable({}, { __mode = "k" })
+
+-- Blizzard redraws the window on open and on each slot event, and its scroll box hands out rows as they scroll into view.
+-- A closing window fades out (Mainline/ScrollingFlatPanel.lua, PlayCloseAnimation), so its marks go when the fade starts.
+local function MarkLootWindow()
+	local open = LootFrame:IsVisible() and not LootFrame.HideAnim:IsPlaying()
+	for itemButton in pairs(lootButtons) do
+		if not (open and itemButton:IsVisible()) then
+			Hide(itemButton)
+		end
+	end
+	if not open then
+		return
+	end
+	--@debug@
+	local started, reads, created = debugprofilestop(), ns.reads or 0, ns.created or 0
+	local items = {}
+	--@end-debug@
+	local clip = ClipFor(LootFrame.ScrollBox.ScrollTarget)
+	LootFrame.ScrollBox:ForEachFrame(function(row)
+		local itemButton = row.Item
+		if itemButton then
+			lootButtons[itemButton] = true
+			local slot = row:GetSlotIndex()
+			-- An auto-looted row slides away before it hides (LootFrameMixin:OnEvent, LOOT_SLOT_CLEARED).
+			local link = GetLootSlotType(slot) == Enum.LootSlotType.Item and not row.SlideOutRightAnim:IsPlaying()
+				and GetLootSlotLink(slot) or nil
+			local state = MarkButton(itemButton, link, clip)
+			--@debug@
+			if link and itemButton:IsVisible() then
+				table.insert(items, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
+			end
+			--@end-debug@
+		end
+	end)
+	--@debug@
+	ns.toolkit:Time(ns.module, "loot marks", started)
+	ns.toolkit:Trace(ns.module, "loot window", "ms", ("%.1f"):format(debugprofilestop() - started),
+		"reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created, "items", (table.concat(items, ",")))
+	--@end-debug@
+end
+
 local function HideFrame(frame)
 	for _, itemButton in frame:EnumerateValidItems() do
 		Hide(itemButton)
 	end
 end
 
--- Every open bag, bank page, merchant page and quest reward again, and no mark left on a button that is gone.
+-- Every open bag, bank page, merchant page, quest reward and loot row again, and no mark left on a button that is gone.
 local function RefreshAll()
 	for itemButton in pairs(marks) do
 		if not (ns.db.enabled ~= false and itemButton:IsVisible()) then
@@ -344,6 +388,7 @@ local function RefreshAll()
 	end
 	MarkMerchantPage()
 	MarkQuestRewards()
+	MarkLootWindow()
 end
 ns.RefreshMarks = RefreshAll
 
@@ -382,6 +427,11 @@ function ns.InitMarks()
 	hooksecurefunc("QuestInfo_ShowAlphaDependentText", ShowQuestMarks)
 	hooksecurefunc("QuestInfo_FadeInAlphaDependentText", FadeInQuestMarks)
 	QuestFrameRewardPanel:HookScript("OnShow", FadeInRewardPanelMarks)
+	hooksecurefunc(LootFrame, "Open", MarkLootWindow)
+	LootFrame:HookScript("OnEvent", MarkLootWindow)
+	LootFrame:HookScript("OnHide", MarkLootWindow)
+	LootFrame.HideAnim:HookScript("OnPlay", MarkLootWindow)
+	LootFrame.ScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, MarkLootWindow, lootButtons)
 	-- Blizzard scales the other open bags again on each open and close, so both redraw.
 	EventRegistry:RegisterCallback("ContainerFrame.OpenBag", Refresh, ns)
 	EventRegistry:RegisterCallback("ContainerFrame.CloseBag", function(_, frame)

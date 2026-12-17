@@ -58,7 +58,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 |---|---|---|---|
 | 1 | Bags | | done |
 | 2 | Bank | | done |
-| 3 | Loot window | mobs, containers, chests and other objects | next |
+| 3 | Loot window | mobs, containers, chests and other objects | in test |
 | 4 | Merchant and buyback | town vendors | done |
 | 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | |
 | 6 | Quest rewards | quest giver and quest log | done |
@@ -75,6 +75,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 |---|---|---|---|---|
 | Bags | `ContainerFrame1` to `ContainerFrame7`, `ContainerFrameCombinedBags` | each frame's `UpdateItems` | `ContainerFrame.CloseBag` | `Mainline/ContainerFrame.lua`, `game.md`, "Bags" |
 | Bank | `BankPanel` item buttons | post-hooks on `BankPanel` `GenerateItemSlotsForSelectedTab` and `RefreshBankPanel` mark the page; `BankPanelItemButtonMixin` `Refresh` marks one changed slot | `BankPanel` `OnHide`, and a sweep of released buttons on each page draw | `Mainline/BankFrameTemplates.lua` sets a button up before showing it, so the page hook does the first draw; `Camelot/BankFrame.lua` calls `Refresh` by table lookup |
+| Loot window | `LootFrame.ScrollBox` rows' `Item` buttons | post-hook on `LootFrame` `Open`; `OnEvent` script hook for slot events; the scroll box's `OnDataRangeChanged` callback | `LootFrame` `HideAnim` `OnPlay` and `OnHide`; an auto-looted row's slide-out | `Mainline/LootFrame.lua` fills the scroll box before it shows the window, and hides a looted row in its `LOOT_SLOT_CLEARED` handler |
 | Loot | `LootFrame.ScrollBox` rows, `frame.Item` | `LOOT_OPENED`, `LOOT_SLOT_CLEARED`, through `ScrollBox:ForEachFrame` | `LOOT_CLOSED`, sweep | `Mainline/LootFrame.lua` |
 | Loot rolls, mouse and keyboard | `GroupLootFrame1` to `4`, `frame.IconFrame` | `HookScript("OnShow")`, link from `GetLootRollItemLink(frame.rollID)` | `HookScript("OnHide")` | `Mainline/GroupLootFrame.lua`, `GroupLootFrame.xml` |
 | Quest rewards | `QuestInfoRewardsFrame` and `MapQuestInfoRewardsFrame` `RewardButtons` | post-hooks on `QuestInfo_Display` and `QuestInfo_ShowRewards`, link from `GetQuestItemLink` or `GetQuestLogItemLink` | both frames' `OnHide`, sweep | `Mainline/QuestInfo.lua`, `Mainline/QuestFrame.lua` |

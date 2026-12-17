@@ -57,7 +57,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 | # | Surface | Covers | Status |
 |---|---|---|---|
 | 1 | Bags | | done |
-| 2 | Bank | | in test |
+| 2 | Bank | | done |
 | 3 | Loot window | mobs, containers, chests and other objects | next |
 | 4 | Merchant and buyback | town vendors | done |
 | 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | |

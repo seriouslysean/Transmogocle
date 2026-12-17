@@ -18,6 +18,9 @@ local holder = CreateFrame("Frame", nil, UIParent)
 
 -- Per Blizzard item button, kept here and never as a field on their frame.
 local marks = setmetatable({}, { __mode = "k" })
+--@debug@
+local placementTraced = false
+--@end-debug@
 
 -- Every bag frame, read from the frames themselves, which Blizzard makes at load from XML. Blizzard's
 -- enumerator builds its list lazily, and a list our code built would be read by Blizzard's own bag code
@@ -64,6 +67,19 @@ local function MarkButton(itemButton)
 	mark.Icon:SetAtlas(ATLAS[state])
 	mark:SetAlpha(ALPHA[state])
 	mark:Show()
+	--@debug@
+	if not placementTraced then
+		placementTraced = true
+		local atlas = C_Texture.GetAtlasInfo(ATLAS[state])
+		local width, height = mark:GetSize()
+		ns.toolkit:Trace(ns.module, "mark placed", "state", state, "atlas_found", atlas and true or false,
+			"icon_atlas", mark.Icon:GetAtlas(), "width", width, "height", height, "scale", mark:GetScale(),
+			"junk_width", (itemButton.JunkIcon:GetSize()), "strata", mark:GetFrameStrata(), "level", mark:GetFrameLevel(),
+			"button_strata", itemButton:GetFrameStrata(), "button_level", itemButton:GetFrameLevel(),
+			"visible", mark:IsVisible(), "holder_visible", holder:IsVisible(), "alpha", mark:GetEffectiveAlpha(),
+			"left", mark:GetLeft(), "top", mark:GetTop(), "button_left", itemButton:GetLeft(), "button_top", (itemButton:GetTop()))
+	end
+	--@end-debug@
 end
 
 local function MarkFrame(frame)

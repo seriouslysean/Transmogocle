@@ -9,6 +9,10 @@ local ATLAS = {
 }
 -- The dimmed check differs from the check by brightness, so it reads without color.
 local ALPHA = { [ns.STATE.HAVE] = 1, [ns.STATE.OTHER_ITEM] = 0.5, [ns.STATE.LEARNABLE] = 1 }
+-- Blizzard's bag frames are toplevel, raised above everything in their MEDIUM strata as they open, so a mark at
+-- any MEDIUM level draws under the items. HIGH is the strata Blizzard uses above them (Mainline/ContainerFrame.xml,
+-- ContainerFrameCombinedBags.CountContainer).
+local ABOVE_BAGS = "HIGH"
 -- Above the item button's own textures, cooldown and count.
 local OVERLAY_LEVELS = 5
 
@@ -61,8 +65,7 @@ local function MarkButton(itemButton)
 	-- Blizzard scales bag frames down to fit the screen, and the mark's parent is not the bag.
 	mark:SetScale(itemButton:GetEffectiveScale() / holder:GetEffectiveScale())
 	mark:SetSize(itemButton.JunkIcon:GetSize())
-	-- Bag frames are raised when clicked, so the layer is read each time.
-	mark:SetFrameStrata(itemButton:GetFrameStrata())
+	mark:SetFrameStrata(ABOVE_BAGS)
 	mark:SetFrameLevel(itemButton:GetFrameLevel() + OVERLAY_LEVELS)
 	mark.Icon:SetAtlas(ATLAS[state])
 	mark:SetAlpha(ALPHA[state])

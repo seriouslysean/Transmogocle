@@ -1,4 +1,4 @@
--- Marks on bag items: the wardrobe icon for a look to learn, and with the option a check for an owned look, in the
+-- Marks on bag and bank items: the wardrobe icon for a look to learn, and with the option a check for an owned look, in the
 -- item's top-right corner (docs/design.md, "Marks").
 local _, ns = ...
 
@@ -67,9 +67,9 @@ local function Mark(itemButton)
 	return mark
 end
 
-local function MarkButton(itemButton)
+local function MarkButton(itemButton, bagID, slotID)
 	local state = ns.db.enabled ~= false and itemButton:IsVisible()
-		and ns.StateFor(C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID()))
+		and ns.StateFor(C_Container.GetContainerItemLink(bagID, slotID))
 	if not state or (OWNED[state] and not ns.db.ownedChecks) then
 		Hide(itemButton)
 		return
@@ -91,7 +91,7 @@ local function MarkFrame(frame)
 	local started, reads, created, buttons = debugprofilestop(), ns.reads or 0, ns.created or 0, 0
 	--@end-debug@
 	for _, itemButton in frame:EnumerateValidItems() do
-		MarkButton(itemButton)
+		MarkButton(itemButton, itemButton:GetBagID(), itemButton:GetID())
 		--@debug@
 		buttons = buttons + 1
 		--@end-debug@
@@ -104,6 +104,29 @@ local function MarkFrame(frame)
 			"buttons", buttons, "reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created)
 	end
 	--@end-debug@
+end
+
+-- Bank buttons come from a pool and refresh one at a time (Mainline/BankFrameTemplates.lua, BankPanelItemButtonMixin).
+local bankButtons = setmetatable({}, { __mode = "k" })
+
+local function MarkBankButton(itemButton)
+	--@debug@
+	local started = debugprofilestop()
+	--@end-debug@
+	bankButtons[itemButton] = true
+	MarkButton(itemButton, itemButton:GetBankTabID(), itemButton:GetContainerSlotID())
+	--@debug@
+	ns.toolkit:Time(ns.module, "bank mark", started)
+	--@end-debug@
+end
+
+-- A tab change releases the pool, and a released button keeps no mark.
+local function SweepBank()
+	for itemButton in pairs(bankButtons) do
+		if not itemButton:IsVisible() then
+			Hide(itemButton)
+		end
+	end
 end
 
 local function HideFrame(frame)
@@ -124,6 +147,11 @@ local function RefreshAll()
 			MarkFrame(frame)
 		end
 	end
+	for itemButton in pairs(bankButtons) do
+		if itemButton:IsVisible() then
+			MarkBankButton(itemButton)
+		end
+	end
 end
 ns.RefreshMarks = RefreshAll
 
@@ -140,6 +168,10 @@ function ns.InitMarks()
 	for _, frame in ipairs(bagFrames) do
 		hooksecurefunc(frame, "UpdateItems", MarkFrame)
 	end
+	-- The pool makes its buttons on the first bank open, after this hook, so each takes the hooked method.
+	hooksecurefunc(BankPanelItemButtonMixin, "Refresh", MarkBankButton)
+	hooksecurefunc(BankPanel, "GenerateItemSlotsForSelectedTab", SweepBank)
+	BankPanel:HookScript("OnHide", SweepBank)
 	-- Blizzard scales the other open bags again on each open and close, so both redraw.
 	EventRegistry:RegisterCallback("ContainerFrame.OpenBag", Refresh, ns)
 	EventRegistry:RegisterCallback("ContainerFrame.CloseBag", function(_, frame)

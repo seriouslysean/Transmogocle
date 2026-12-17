@@ -110,23 +110,36 @@ end
 local bankButtons = setmetatable({}, { __mode = "k" })
 
 local function MarkBankButton(itemButton)
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
 	bankButtons[itemButton] = true
 	MarkButton(itemButton, itemButton:GetBankTabID(), itemButton:GetContainerSlotID())
-	--@debug@
-	ns.toolkit:Time(ns.module, "bank mark", started)
-	--@end-debug@
 end
 
--- A tab change releases the pool, and a released button keeps no mark.
-local function SweepBank()
+-- A page is drawn by setting each button up before showing it, so the per-button hook sees it hidden
+-- (BankFrameTemplates.lua, GenerateAndPlaceOnePageOfItemButtons). Mark the whole page once it is drawn, and clear
+-- the marks of buttons the pool released on a tab change, a page change or a locked bank.
+local function MarkBankPage()
+	--@debug@
+	local started, reads, created, buttons = debugprofilestop(), ns.reads or 0, ns.created or 0, 0
+	--@end-debug@
 	for itemButton in pairs(bankButtons) do
 		if not itemButton:IsVisible() then
 			Hide(itemButton)
 		end
 	end
+	for itemButton in BankPanel:EnumerateValidItems() do
+		MarkBankButton(itemButton)
+		--@debug@
+		buttons = buttons + 1
+		--@end-debug@
+	end
+	--@debug@
+	ns.toolkit:Time(ns.module, "bank marks", started)
+	local ms = debugprofilestop() - started
+	if ms >= 5 then
+		ns.toolkit:Trace(ns.module, "bank marks slow", "ms", ("%.1f"):format(ms), "buttons", buttons,
+			"reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created)
+	end
+	--@end-debug@
 end
 
 local function HideFrame(frame)
@@ -168,10 +181,13 @@ function ns.InitMarks()
 	for _, frame in ipairs(bagFrames) do
 		hooksecurefunc(frame, "UpdateItems", MarkFrame)
 	end
-	-- The pool makes its buttons on the first bank open, after this hook, so each takes the hooked method.
+	-- Forever's bank button calls this method through the global table on every refresh (Camelot/BankFrame.lua),
+	-- so a moved or changed item redraws its own mark.
 	hooksecurefunc(BankPanelItemButtonMixin, "Refresh", MarkBankButton)
-	hooksecurefunc(BankPanel, "GenerateItemSlotsForSelectedTab", SweepBank)
-	BankPanel:HookScript("OnHide", SweepBank)
+	-- Every page draw, and every path that empties the page for a lock or purchase prompt (BankFrameTemplates.lua).
+	hooksecurefunc(BankPanel, "GenerateItemSlotsForSelectedTab", MarkBankPage)
+	hooksecurefunc(BankPanel, "RefreshBankPanel", MarkBankPage)
+	BankPanel:HookScript("OnHide", MarkBankPage)
 	-- Blizzard scales the other open bags again on each open and close, so both redraw.
 	EventRegistry:RegisterCallback("ContainerFrame.OpenBag", Refresh, ns)
 	EventRegistry:RegisterCallback("ContainerFrame.CloseBag", function(_, frame)

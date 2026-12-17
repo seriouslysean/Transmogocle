@@ -57,7 +57,7 @@ Item icons only. The crafting window comes later.
 | Surface | Blizzard's frame | Mark on | Hide on | Source |
 |---|---|---|---|---|
 | Bags | `ContainerFrame1` to `ContainerFrame7`, `ContainerFrameCombinedBags` | each frame's `UpdateItems` | `ContainerFrame.CloseBag` | `Mainline/ContainerFrame.lua`, `game.md`, "Bags" |
-| Bank | `BankPanel` item buttons | `hooksecurefunc(BankPanelItemButtonMixin, "Refresh")` | bank frame `OnHide`, sweep | `Mainline/BankFrameTemplates.lua`; `Camelot/BankFrame.lua` calls it by table lookup |
+| Bank | `BankPanel` item buttons | post-hooks on `BankPanel` `GenerateItemSlotsForSelectedTab` and `RefreshBankPanel` mark the page; `BankPanelItemButtonMixin` `Refresh` marks one changed slot | `BankPanel` `OnHide`, and a sweep of released buttons on each page draw | `Mainline/BankFrameTemplates.lua` sets a button up before showing it, so the page hook does the first draw; `Camelot/BankFrame.lua` calls `Refresh` by table lookup |
 | Loot | `LootFrame.ScrollBox` rows, `frame.Item` | `LOOT_OPENED`, `LOOT_SLOT_CLEARED`, through `ScrollBox:ForEachFrame` | `LOOT_CLOSED`, sweep | `Mainline/LootFrame.lua` |
 | Loot rolls, mouse and keyboard | `GroupLootFrame1` to `4`, `frame.IconFrame` | `HookScript("OnShow")`, link from `GetLootRollItemLink(frame.rollID)` | `HookScript("OnHide")` | `Mainline/GroupLootFrame.lua`, `GroupLootFrame.xml` |
 | Merchant | `MerchantItem1` to `10`, buyback `MerchantItem1` to `12` and `MerchantBuyBackItem` | `MerchantFrame_UpdateMerchantInfo`, `MerchantFrame_UpdateBuybackInfo` | merchant `OnHide`, sweep | `Mainline/MerchantFrame.lua` |

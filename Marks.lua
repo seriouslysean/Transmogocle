@@ -21,7 +21,7 @@ local ABOVE_BAGS = "HIGH"
 -- Above the item button's own textures, cooldown and count.
 local OVERLAY_LEVELS = 5
 
--- Our own frames, anchored over Blizzard's item buttons. A mark made with a Blizzard parent sets off smart
+-- Our own frames, anchored over Blizzard's item buttons, under the holder or a clip frame of our own. A mark made with a Blizzard parent sets off smart
 -- navigation's refresh from addon code, which the game refuses (docs/design.md, "Frames").
 local holder = CreateFrame("Frame", nil, UIParent)
 
@@ -207,22 +207,66 @@ end
 local clips = setmetatable({}, { __mode = "k" })
 local questButtons = setmetatable({}, { __mode = "k" })
 
-local function ClipFor(rewardsFrame)
+local function ClipOf(rewardsFrame)
 	local clip = clips[rewardsFrame]
 	if not clip then
 		clip = CreateFrame("Frame", nil, UIParent)
 		clip:SetClipsChildren(true)
 		clip:SetFrameStrata(ABOVE_BAGS)
+		-- Our own fade, as Blizzard's fade list is theirs to write (Blizzard_SharedXML/Shared/Frame/UIFrameFade.lua).
+		clip.FadeIn = clip:CreateAnimationGroup()
+		clip.FadeIn:SetToFinalAlpha(true)
+		local alpha = clip.FadeIn:CreateAnimation("Alpha")
+		alpha:SetFromAlpha(0)
+		alpha:SetToAlpha(1)
+		alpha:SetDuration(QUESTINFO_FADE_IN)
 		clips[rewardsFrame] = clip
 	end
+	return clip
+end
+
+local function ClipFor(rewardsFrame)
+	local clip = ClipOf(rewardsFrame)
 	-- Blizzard moves one rewards frame between the quest giver's panels and the quest log (Mainline/QuestInfo.lua, QuestInfo_Display).
 	local area = rewardsFrame:GetParent()
-	while area and not (area:IsObjectType("ScrollFrame") or area:DoesClipChildren()) do
+	while not (area:IsObjectType("ScrollFrame") or area:DoesClipChildren()) do
 		area = area:GetParent()
 	end
 	clip:ClearAllPoints()
-	clip:SetAllPoints(area or UIParent)
+	clip:SetAllPoints(area)
 	return clip
+end
+
+-- The quest giver's rewards wait unseen while the quest text writes itself, then fade in (Mainline/QuestFrame.lua,
+-- QuestFrameDetailPanel_OnShow and QuestFrameRewardPanel_OnShow). Their marks follow.
+local function HoldsRewards(parent)
+	return QuestInfoRewardsFrame:GetParent() == parent
+end
+
+local function HideQuestMarks(parent)
+	if HoldsRewards(parent) then
+		ClipOf(QuestInfoRewardsFrame).FadeIn:Stop()
+		ClipOf(QuestInfoRewardsFrame):SetAlpha(0)
+	end
+end
+
+local function ShowQuestMarks(parent)
+	if HoldsRewards(parent) then
+		ClipOf(QuestInfoRewardsFrame).FadeIn:Stop()
+		ClipOf(QuestInfoRewardsFrame):SetAlpha(1)
+	end
+end
+
+local function FadeInQuestMarks(parent)
+	if HoldsRewards(parent) then
+		ClipOf(QuestInfoRewardsFrame).FadeIn:Restart()
+	end
+end
+
+local function FadeInRewardPanelMarks()
+	if QuestRewardScrollChildFrame:GetAlpha() == 0 then
+		FadeInQuestMarks(QuestRewardScrollChildFrame)
+	end
 end
 
 -- Every quest panel draws its rewards through QuestInfo_Display, and an item's data arriving redraws them through
@@ -234,7 +278,7 @@ local function MarkQuestRewards()
 		end
 	end
 	local rewardsFrame = QuestInfoFrame.rewardsFrame
-	if not (rewardsFrame and rewardsFrame:IsVisible()) then
+	if not rewardsFrame:IsVisible() then
 		return
 	end
 	--@debug@
@@ -321,8 +365,15 @@ function ns.InitMarks()
 	MerchantFrame:HookScript("OnHide", MarkMerchantPage)
 	hooksecurefunc("QuestInfo_Display", MarkQuestRewards)
 	hooksecurefunc("QuestInfo_ShowRewards", MarkQuestRewards)
-	QuestInfoRewardsFrame:HookScript("OnHide", MarkQuestRewards)
-	MapQuestInfoRewardsFrame:HookScript("OnHide", MarkQuestRewards)
+	-- The quest log draws its rewards before it shows them (Mainline/QuestMapFrame.lua, QuestMapFrame_ShowQuestDetails).
+	for _, rewardsFrame in ipairs({ QuestInfoRewardsFrame, MapQuestInfoRewardsFrame }) do
+		rewardsFrame:HookScript("OnShow", MarkQuestRewards)
+		rewardsFrame:HookScript("OnHide", MarkQuestRewards)
+	end
+	hooksecurefunc("QuestInfo_HideAlphaDependentText", HideQuestMarks)
+	hooksecurefunc("QuestInfo_ShowAlphaDependentText", ShowQuestMarks)
+	hooksecurefunc("QuestInfo_FadeInAlphaDependentText", FadeInQuestMarks)
+	QuestFrameRewardPanel:HookScript("OnShow", FadeInRewardPanelMarks)
 	-- Blizzard scales the other open bags again on each open and close, so both redraw.
 	EventRegistry:RegisterCallback("ContainerFrame.OpenBag", Refresh, ns)
 	EventRegistry:RegisterCallback("ContainerFrame.CloseBag", function(_, frame)

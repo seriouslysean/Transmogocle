@@ -41,13 +41,13 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 
 Decision 0037's form, as Omniadjustor's marks do it (`Omniadjustor/Marks.lua`).
 
-- One holder frame on `UIParent`. Every mark frame's parent is the holder, never a Blizzard frame.
+- One holder frame on `UIParent`. A mark frame's parent is the holder, or one of our clip frames on `UIParent` for a surface that scrolls. Never a Blizzard frame.
   - Smart navigation hooks every `CreateFrame` that has a parent, and refreshes the parent's gamepad panel from it (`Blizzard_GamepadSmartNavigation/SmartNavigation.lua`, `SetupFrameHooks`, `UpdateParent`). From addon code that refresh is refused, and the player sees "Interface action failed because of an AddOn".
   - The holder is in no gamepad panel, so it sets off no refresh, and making a mark lazily is fine.
 - Keep each button's mark and state in weak tables keyed by the button. Write no field on Blizzard's frames.
 - Read the button's strata and level each time a mark is placed.
 - Give a mark no mouse script, so smart navigation never treats it as a button (`Blizzard_GamepadSmartNavigation/Utility.lua`, `SmartNavigation_CanFocusFrame`).
-- A mark does not hide with its button, because its parent is the holder. Each surface names its hide trigger below. A sweep hides any mark whose button is not `IsVisible`, as Omniadjustor does.
+- A mark does not hide with its button, because its parent is ours. Each surface names its hide trigger below. A sweep hides any mark whose button is not `IsVisible`, as Omniadjustor does.
 - The pool stays in Transmogocle until it works on the Deck. The kit then takes the shared part in one pull request, with Omniadjustor moving to it (games-wow-kit, 2026-12-16).
 
 ## Surfaces

@@ -48,7 +48,7 @@ local function Mark(itemButton)
 end
 
 local function MarkButton(itemButton)
-	local state = ns.db.enabled and itemButton:IsVisible()
+	local state = ns.db.enabled ~= false and itemButton:IsVisible()
 		and ns.StateFor(C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID()))
 	if not state then
 		Hide(itemButton)
@@ -87,7 +87,7 @@ end
 -- Every open bag's items again, and no mark left on a button that is gone.
 local function RefreshAll()
 	for itemButton in pairs(marks) do
-		if not (ns.db.enabled and itemButton:IsVisible()) then
+		if not (ns.db.enabled ~= false and itemButton:IsVisible()) then
 			Hide(itemButton)
 		end
 	end

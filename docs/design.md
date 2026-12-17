@@ -50,9 +50,26 @@ Decision 0037's form, as Omniadjustor's marks do it (`Omniadjustor/Marks.lua`).
 - A mark does not hide with its button, because its parent is the holder. Each surface names its hide trigger below. A sweep hides any mark whose button is not `IsVisible`, as Omniadjustor does.
 - The pool stays in Transmogocle until it works on the Deck. The kit then takes the shared part in one pull request, with Omniadjustor moving to it (games-wow-kit, 2026-12-16).
 
-## Surfaces, first version
+## Surfaces
 
-Item icons only. The crafting window comes later.
+Item icons only. Each surface is one hook and one link source on the same mark (`Marks.lua`). Test one surface a session on the Deck, in this order.
+
+| # | Surface | Covers | Status |
+|---|---|---|---|
+| 1 | Bags | | done |
+| 2 | Bank | | in test |
+| 3 | Loot window | mobs, containers, chests and other objects | next |
+| 4 | Merchant and buyback | town vendors | |
+| 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | |
+| 6 | Quest rewards | quest giver and quest log | |
+| 7 | Mail | inbox items and an open letter's items | |
+| 8 | Trade | both sides | |
+| 9 | Auction house | browse results | |
+| 10 | Crafting | the recipe's product in the professions window | later, careful |
+| 11 | Crafting orders | the customer orders window | later, careful |
+| 12 | Guild bank | | if Forever has one in use |
+
+### Hooks found so far
 
 | Surface | Blizzard's frame | Mark on | Hide on | Source |
 |---|---|---|---|---|

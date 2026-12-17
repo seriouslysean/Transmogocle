@@ -95,9 +95,18 @@ local function MarkFrame(frame)
 end
 
 local function HideFrame(frame)
+	--@debug@
+	local count = 0
+	--@end-debug@
 	for _, itemButton in frame:EnumerateValidItems() do
+		--@debug@
+		if marks[itemButton] and marks[itemButton]:IsShown() then count = count + 1 end
+		--@end-debug@
 		Hide(itemButton)
 	end
+	--@debug@
+	ns.toolkit:Trace(ns.module, "marks hidden", "frame", frame:GetName(), "shown_before", count)
+	--@end-debug@
 end
 
 -- Every open bag's items again, and no mark left on a button that is gone.
@@ -112,6 +121,18 @@ local function RefreshAll()
 			MarkFrame(frame)
 		end
 	end
+	--@debug@
+	local shown, first = 0, nil
+	for itemButton, mark in pairs(marks) do
+		if mark:IsVisible() then
+			shown = shown + 1
+			first = first or itemButton
+		end
+	end
+	ns.toolkit:Trace(ns.module, "marks shown", "count", shown, "combined_shown", ContainerFrameCombinedBags:IsShown(),
+		"combined_level", ContainerFrameCombinedBags:GetFrameLevel(), "button_level", first and first:GetFrameLevel(),
+		"mark_level", first and marks[first]:GetFrameLevel())
+	--@end-debug@
 end
 ns.RefreshMarks = RefreshAll
 

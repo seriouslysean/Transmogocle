@@ -126,12 +126,27 @@ local function MarkBankPage()
 			Hide(itemButton)
 		end
 	end
+	--@debug@
+	local items, visible, shown = {}, 0, 0
+	--@end-debug@
 	for itemButton in BankPanel:EnumerateValidItems() do
 		MarkBankButton(itemButton)
 		--@debug@
 		buttons = buttons + 1
+		if itemButton:IsVisible() then visible = visible + 1 end
+		if marks[itemButton] and marks[itemButton]:IsShown() then shown = shown + 1 end
+		local link = C_Container.GetContainerItemLink(itemButton:GetBankTabID(), itemButton:GetContainerSlotID())
+		if link then
+			table.insert(items, C_Item.GetItemInfoInstant(link) .. ":" .. tostring(ns.StateFor(link)))
+		end
 		--@end-debug@
 	end
+	--@debug@
+	if buttons > 0 then
+		ns.toolkit:Trace(ns.module, "bank page", "buttons", buttons, "visible", visible, "shown", shown,
+			"panel_visible", BankPanel:IsVisible(), "items", (table.concat(items, ",")))
+	end
+	--@end-debug@
 	--@debug@
 	ns.toolkit:Time(ns.module, "bank marks", started)
 	local ms = debugprofilestop() - started

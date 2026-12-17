@@ -1,5 +1,3 @@
--- GPL-3.0 with additional terms under section 7: README.md, "License".
-
 -- Each item's appearance state, from the player's own collection (docs/design.md, "States").
 local _, ns = ...
 
@@ -9,6 +7,10 @@ ns.STATE = { HAVE = "have", OTHER_ITEM = "other_item", LEARNABLE = "learnable" }
 local sourceOf = {}
 -- itemModifiedAppearanceID to its state, false for no mark.
 local stateOf = {}
+--@debug@
+-- Sources already traced this session, so a redraw writes no line again.
+local traced = {}
+--@end-debug@
 
 local function SourceID(link)
 	local source = sourceOf[link]
@@ -56,8 +58,9 @@ function ns.StateFor(link)
 	if state ~= nil then
 		stateOf[source] = state
 	end
-	-- Which field decides learning on Forever is open (docs/design.md, "States"), so each new item logs them all.
-	if ns.toolkit:IsLogging(ns.module) then
+	--@debug@
+	if not traced[source] then
+		traced[source] = true
 		ns.toolkit:Trace(ns.module, "appearance read", "item_id", C_Item.GetItemInfoInstant(link), "source_id", source,
 			"state", state, "has_info", info and true or false,
 			"source_collected", info and info.sourceIsCollected,
@@ -67,10 +70,13 @@ function ns.StateFor(link)
 			"any_valid", info and info.isAnySourceValidForPlayer,
 			"can_display", info and info.canDisplayOnPlayer, "can_collect", canCollect)
 	end
+	--@end-debug@
 	return state
 end
 
 -- Whether a look is had from another item depends on the whole appearance, so any change clears every state.
+-- The link's IDs go too, since the game may have given nothing for an item it had not loaded fully.
 function ns.ForgetStates()
 	wipe(stateOf)
+	wipe(sourceOf)
 end

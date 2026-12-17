@@ -7,6 +7,6 @@ max_line_length = false
 ignore = { "21./self", "212" }
 read_globals = {
 	"C_Container", "C_Item", "C_TransmogCollection", "ContainerFrameCombinedBags", "ContainerFrameContainer", "CreateFrame",
-	"debugprofilestop", "EventRegistry", "EventUtil", "GENERAL", "hooksecurefunc", "IsAnyBagOpen", "C_Texture", "LibStub", "UIParent", "unpack", "wipe",
+	"debugprofilestop", "EventRegistry", "EventUtil", "GENERAL", "hooksecurefunc", "IsAnyBagOpen", "C_Texture", "LibStub", "UIParent", "NUM_BAG_SLOTS", "ITEM_QUALITY_COLORS", "wipe",
 }
 files["tests"] = { std = "+busted" }

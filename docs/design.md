@@ -18,9 +18,9 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 
 | State | Test | Mark |
 |---|---|---|
-| Have | `sourceIsCollected` | check |
-| Have from another item | `appearanceIsCollected` and not `sourceIsCollected` | dimmed check |
-| Don't have, can learn | step 2 gives nothing or neither field, and `canCollect` | red X |
+| Have | `sourceIsCollected` | green check, only with the owned-checks option |
+| Have from another item | `appearanceIsCollected` and not `sourceIsCollected` | yellow check, only with the owned-checks option |
+| Don't have, can learn | step 2 gives nothing or neither field, and `canCollect` | wardrobe icon |
 | Can't learn on this character | step 2 gives nothing or neither field, and not `canCollect` | none |
 | No appearance | no ID from step 1 | none |
 
@@ -31,10 +31,11 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 ## Marks
 
 - Blizzard's form is the corner mark on a bag item button. `JunkIcon` (`bags-junkcoin`) and `UpgradeIcon` (`bags-greenarrow`) sit top-left on `OVERLAY` (`Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml`). Transmogocle's mark sits top-right, so it never covers them.
-- Art is Blizzard's pair, `common-icon-checkmark` and `common-icon-redx`. Forever's own character creation uses both (`Blizzard_CharacterCreate/Camelot/Blizzard_CharacterCreate.lua`).
-- The dimmed check differs from the check by alpha, so it reads without color. The X differs by shape.
-- Size comes from the live frame. Measure the junk coin on a bag button in game, and match it.
-- All three marks always show. There is no setting in the first version.
+- A look to learn shows the wardrobe's own appearance icon, `lootroll-icon-transmog` (`Blizzard_Collections/Mainline/Blizzard_Wardrobe.xml`, `PrecedingVariantIcon`).
+- An owned look shows nothing by default. Only the look matters at the transmogrifier, so a second item with a known look adds nothing to wear.
+- The owned-checks option, off by default, shows `common-icon-checkmark` for this item's own look and `activities-icon-checkmark-small-yellow` for a look known from another item. Blizzard marks a known look with the same green check (`Blizzard_UIPanels_Game/Mainline/DressUpFrames.lua`).
+- Each mark is 14 by 14 at the button's scale, hanging 2 over the top-right corner, as Blizzard's check on an item icon hangs over its corner (`Blizzard_UIWidgets/Blizzard_UIWidgetTemplateBase.xml`).
+- A 1-unit black outline from four shifted copies keeps the mark readable on bright icons. Chosen from an in-game comparison on the Deck, build 71427.
 
 ## Frames
 

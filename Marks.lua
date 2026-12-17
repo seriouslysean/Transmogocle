@@ -1,14 +1,19 @@
--- Marks on bag items: a check, a dimmed check or a red X in the item's top-right corner (docs/design.md, "Marks").
+-- Marks on bag items: the wardrobe icon for a look to learn, and with the option a check for an owned look, in the
+-- item's top-right corner (docs/design.md, "Marks").
 local _, ns = ...
 
--- Blizzard's own pair (Blizzard_CharacterCreate/Camelot/Blizzard_CharacterCreate.lua).
 local ATLAS = {
 	[ns.STATE.HAVE] = "common-icon-checkmark",
-	[ns.STATE.OTHER_ITEM] = "common-icon-checkmark",
-	[ns.STATE.LEARNABLE] = "common-icon-redx",
+	[ns.STATE.OTHER_ITEM] = "activities-icon-checkmark-small-yellow",
+	[ns.STATE.LEARNABLE] = "lootroll-icon-transmog",
 }
--- The dimmed check differs from the check by brightness, so it reads without color.
-local ALPHA = { [ns.STATE.HAVE] = 1, [ns.STATE.OTHER_ITEM] = 0.5, [ns.STATE.LEARNABLE] = 1 }
+-- Owned looks are marked only with the option on.
+local OWNED = { [ns.STATE.HAVE] = true, [ns.STATE.OTHER_ITEM] = true }
+local MARK_SIZE = 14
+-- Hangs over the button's corner, as Blizzard's check on an item icon does.
+local OVERHANG = 2
+-- Four black copies one unit off each diagonal make the outline.
+local OUTLINE = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }
 -- Blizzard's bag frames are toplevel, raised above everything in their MEDIUM strata as they open, so a mark at
 -- any MEDIUM level draws under the items. HIGH is the strata Blizzard uses above them (Mainline/ContainerFrame.xml,
 -- ContainerFrameCombinedBags.CountContainer).
@@ -42,10 +47,18 @@ local function Mark(itemButton)
 	local mark = marks[itemButton]
 	if not mark then
 		mark = CreateFrame("Frame", nil, holder)
-		mark.Icon = mark:CreateTexture(nil, "OVERLAY")
+		mark:SetSize(MARK_SIZE, MARK_SIZE)
+		mark:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", OVERHANG, OVERHANG)
+		mark.Outline = {}
+		for index, shift in ipairs(OUTLINE) do
+			local shadow = mark:CreateTexture(nil, "OVERLAY", nil, 1)
+			shadow:SetSize(MARK_SIZE, MARK_SIZE)
+			shadow:SetPoint("CENTER", shift[1], shift[2])
+			shadow:SetVertexColor(0, 0, 0)
+			mark.Outline[index] = shadow
+		end
+		mark.Icon = mark:CreateTexture(nil, "OVERLAY", nil, 3)
 		mark.Icon:SetAllPoints()
-		-- The junk coin's offset, mirrored to the top-right (Mainline/ContainerFrame.xml).
-		mark:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", -1, 0)
 		marks[itemButton] = mark
 	end
 	return mark
@@ -54,18 +67,19 @@ end
 local function MarkButton(itemButton)
 	local state = ns.db.enabled ~= false and itemButton:IsVisible()
 		and ns.StateFor(C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID()))
-	if not state then
+	if not state or (OWNED[state] and not ns.db.ownedChecks) then
 		Hide(itemButton)
 		return
 	end
 	local mark = Mark(itemButton)
 	-- Blizzard scales bag frames down to fit the screen, and the mark's parent is not the bag.
 	mark:SetScale(itemButton:GetEffectiveScale() / holder:GetEffectiveScale())
-	mark:SetSize(itemButton.JunkIcon:GetSize())
 	mark:SetFrameStrata(ABOVE_BAGS)
 	mark:SetFrameLevel(itemButton:GetFrameLevel() + OVERLAY_LEVELS)
 	mark.Icon:SetAtlas(ATLAS[state])
-	mark:SetAlpha(ALPHA[state])
+	for _, shadow in ipairs(mark.Outline) do
+		shadow:SetAtlas(ATLAS[state])
+	end
 	mark:Show()
 end
 

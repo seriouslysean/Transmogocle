@@ -11,6 +11,9 @@ function ns.InitSettings()
 		{ heading = GENERAL, place = "features", rows = {
 			{ kind = "checkbox", key = "enabled", label = L["Enable Transmogocle"], default = true,
 				tooltip = L["Turns Transmogocle on or off."], onChange = ns.RefreshMarks },
+			{ kind = "checkbox", key = "ownedChecks", label = L["Show Checks on Owned Looks"], default = false,
+				tooltip = L["A green check marks a look you have. A yellow check marks a look you have from another item."],
+				onChange = ns.RefreshMarks },
 		} },
 	})
 	toolkit:RegisterCommands(module, ns.commands)

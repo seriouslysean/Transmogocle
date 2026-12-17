@@ -59,9 +59,9 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 | 1 | Bags | | done |
 | 2 | Bank | | in test |
 | 3 | Loot window | mobs, containers, chests and other objects | next |
-| 4 | Merchant and buyback | town vendors | in test |
+| 4 | Merchant and buyback | town vendors | done |
 | 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | |
-| 6 | Quest rewards | quest giver and quest log | |
+| 6 | Quest rewards | quest giver and quest log | in test |
 | 7 | Mail | inbox items and an open letter's items | |
 | 8 | Trade | both sides | |
 | 9 | Auction house | browse results | |
@@ -77,13 +77,15 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 | Bank | `BankPanel` item buttons | post-hooks on `BankPanel` `GenerateItemSlotsForSelectedTab` and `RefreshBankPanel` mark the page; `BankPanelItemButtonMixin` `Refresh` marks one changed slot | `BankPanel` `OnHide`, and a sweep of released buttons on each page draw | `Mainline/BankFrameTemplates.lua` sets a button up before showing it, so the page hook does the first draw; `Camelot/BankFrame.lua` calls `Refresh` by table lookup |
 | Loot | `LootFrame.ScrollBox` rows, `frame.Item` | `LOOT_OPENED`, `LOOT_SLOT_CLEARED`, through `ScrollBox:ForEachFrame` | `LOOT_CLOSED`, sweep | `Mainline/LootFrame.lua` |
 | Loot rolls, mouse and keyboard | `GroupLootFrame1` to `4`, `frame.IconFrame` | `HookScript("OnShow")`, link from `GetLootRollItemLink(frame.rollID)` | `HookScript("OnHide")` | `Mainline/GroupLootFrame.lua`, `GroupLootFrame.xml` |
+| Quest rewards | `QuestInfoRewardsFrame` and `MapQuestInfoRewardsFrame` `RewardButtons` | post-hooks on `QuestInfo_Display` and `QuestInfo_ShowRewards`, link from `GetQuestItemLink` or `GetQuestLogItemLink` | both frames' `OnHide`, sweep | `Mainline/QuestInfo.lua`, `Mainline/QuestFrame.lua` |
 | Merchant | `MerchantItem1` to `10`, buyback `MerchantItem1` to `12` and `MerchantBuyBackItem` | `MerchantFrame_UpdateMerchantInfo`, `MerchantFrame_UpdateBuybackInfo` | merchant `OnHide`, sweep | `Mainline/MerchantFrame.lua` |
 
 - The loot window marks from events, not `ScrollUtil.AddInitializedFrameCallback`. That call stores our function in the ScrollBox's callback table (`Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua`), and the rules forbid writing into Blizzard's lists.
 - A loot mark outside the ScrollBox's rect hides. A row whose slot type is `None` has no `Item` and gets no mark.
 - Buyback links come from `GetBuybackItemLink`.
+- Quest reward marks sit in our own clipping frame over the scroll frame that holds the rewards. A reward scrolled out of view loses its mark with it.
 - Under the Gamepad UI the roll frames hide (`GroupLootContainer_InitGamepad`). Rolls show instead in `GamepadGroupLootRollFrame`, a ScrollBox list toggled by `ToggleLootRollFrame` (`Mainline/GroupLootFrame.lua`). Its rows are a second roll surface, built after the first five work on the Deck.
-- Mail, auction house, trade and quest rewards come after these work on the Deck.
+- Mail, auction house and trade come after these work on the Deck.
 
 ## Updates
 

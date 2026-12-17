@@ -1,4 +1,4 @@
--- Marks on bag, bank and merchant items: the wardrobe icon for a look to learn, and with the option a check for an owned look, in the
+-- Marks on bag, bank, merchant and quest reward items: the wardrobe icon for a look to learn, and with the option a check for an owned look, in the
 -- item's top-right corner (docs/design.md, "Marks").
 local _, ns = ...
 
@@ -43,10 +43,10 @@ local function Hide(itemButton)
 	end
 end
 
-local function Mark(itemButton)
+local function Mark(itemButton, parent)
 	local mark = marks[itemButton]
 	if not mark then
-		mark = CreateFrame("Frame", nil, holder)
+		mark = CreateFrame("Frame", nil, parent or holder)
 		mark:SetSize(MARK_SIZE, MARK_SIZE)
 		mark:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", OVERHANG, OVERHANG)
 		mark.Outline = {}
@@ -67,15 +67,15 @@ local function Mark(itemButton)
 	return mark
 end
 
-local function MarkButton(itemButton, link)
+local function MarkButton(itemButton, link, parent)
 	local state = ns.db.enabled ~= false and itemButton:IsVisible() and ns.StateFor(link)
 	if not state or (OWNED[state] and not ns.db.ownedChecks) then
 		Hide(itemButton)
 		return state
 	end
-	local mark = Mark(itemButton)
+	local mark = Mark(itemButton, parent)
 	-- Blizzard scales bag frames down to fit the screen, and the mark's parent is not the bag.
-	mark:SetScale(itemButton:GetEffectiveScale() / holder:GetEffectiveScale())
+	mark:SetScale(itemButton:GetEffectiveScale() / mark:GetParent():GetEffectiveScale())
 	mark:SetFrameStrata(ABOVE_BAGS)
 	mark:SetFrameLevel(itemButton:GetFrameLevel() + OVERLAY_LEVELS)
 	mark.Icon:SetAtlas(ATLAS[state])
@@ -203,13 +203,77 @@ local function MarkMerchantPage()
 	--@end-debug@
 end
 
+-- Quest rewards sit in a scroll frame, which clips them. Our own frame over that area clips their marks the same way.
+local clips = setmetatable({}, { __mode = "k" })
+local questButtons = setmetatable({}, { __mode = "k" })
+
+local function ClipFor(rewardsFrame)
+	local clip = clips[rewardsFrame]
+	if not clip then
+		clip = CreateFrame("Frame", nil, UIParent)
+		clip:SetClipsChildren(true)
+		clip:SetFrameStrata(ABOVE_BAGS)
+		clips[rewardsFrame] = clip
+	end
+	-- Blizzard moves one rewards frame between the quest giver's panels and the quest log (Mainline/QuestInfo.lua, QuestInfo_Display).
+	local area = rewardsFrame:GetParent()
+	while area and not (area:IsObjectType("ScrollFrame") or area:DoesClipChildren()) do
+		area = area:GetParent()
+	end
+	clip:ClearAllPoints()
+	clip:SetAllPoints(area or UIParent)
+	return clip
+end
+
+-- Every quest panel draws its rewards through QuestInfo_Display, and an item's data arriving redraws them through
+-- QuestInfo_ShowRewards (Mainline/QuestFrame.lua). A link is read as Blizzard's own click does (QuestInfoRewardItemMixin:OnClick).
+local function MarkQuestRewards()
+	for itemButton in pairs(questButtons) do
+		if not itemButton:IsVisible() then
+			Hide(itemButton)
+		end
+	end
+	local rewardsFrame = QuestInfoFrame.rewardsFrame
+	if not (rewardsFrame and rewardsFrame:IsVisible()) then
+		return
+	end
+	--@debug@
+	local started, reads, created = debugprofilestop(), ns.reads or 0, ns.created or 0
+	local items = {}
+	--@end-debug@
+	local clip = ClipFor(rewardsFrame)
+	for _, itemButton in ipairs(rewardsFrame.RewardButtons) do
+		questButtons[itemButton] = true
+		local link
+		if itemButton.objectType == "item" then
+			if QuestInfoFrame.questLog then
+				link = GetQuestLogItemLink(itemButton.type, itemButton:GetID())
+			else
+				link = GetQuestItemLink(itemButton.type, itemButton:GetID())
+			end
+		end
+		local state = MarkButton(itemButton, link, clip)
+		--@debug@
+		if link and itemButton:IsVisible() then
+			table.insert(items, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
+		end
+		--@end-debug@
+	end
+	--@debug@
+	ns.toolkit:Time(ns.module, "quest marks", started)
+	ns.toolkit:Trace(ns.module, "quest rewards", "ms", ("%.1f"):format(debugprofilestop() - started),
+		"quest_log", QuestInfoFrame.questLog and true or false, "reads", (ns.reads or 0) - reads,
+		"created", (ns.created or 0) - created, "items", (table.concat(items, ",")))
+	--@end-debug@
+end
+
 local function HideFrame(frame)
 	for _, itemButton in frame:EnumerateValidItems() do
 		Hide(itemButton)
 	end
 end
 
--- Every open bag, bank page and merchant page again, and no mark left on a button that is gone.
+-- Every open bag, bank page, merchant page and quest reward again, and no mark left on a button that is gone.
 local function RefreshAll()
 	for itemButton in pairs(marks) do
 		if not (ns.db.enabled ~= false and itemButton:IsVisible()) then
@@ -227,6 +291,7 @@ local function RefreshAll()
 		end
 	end
 	MarkMerchantPage()
+	MarkQuestRewards()
 end
 ns.RefreshMarks = RefreshAll
 
@@ -254,6 +319,10 @@ function ns.InitMarks()
 	hooksecurefunc("MerchantFrame_UpdateMerchantInfo", MarkMerchantPage)
 	hooksecurefunc("MerchantFrame_UpdateBuybackInfo", MarkMerchantPage)
 	MerchantFrame:HookScript("OnHide", MarkMerchantPage)
+	hooksecurefunc("QuestInfo_Display", MarkQuestRewards)
+	hooksecurefunc("QuestInfo_ShowRewards", MarkQuestRewards)
+	QuestInfoRewardsFrame:HookScript("OnHide", MarkQuestRewards)
+	MapQuestInfoRewardsFrame:HookScript("OnHide", MarkQuestRewards)
 	-- Blizzard scales the other open bags again on each open and close, so both redraw.
 	EventRegistry:RegisterCallback("ContainerFrame.OpenBag", Refresh, ns)
 	EventRegistry:RegisterCallback("ContainerFrame.CloseBag", function(_, frame)

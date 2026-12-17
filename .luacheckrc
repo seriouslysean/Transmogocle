@@ -6,7 +6,7 @@ globals = { "TransmogocleDB", "SlashCmdList", "SLASH_BOLTGRIP1", "BINDING_HEADER
 max_line_length = false
 ignore = { "21./self", "212" }
 read_globals = {
-	"C_Container", "C_Item", "C_TransmogCollection", "C_TooltipInfo", "_G", "ContainerFrameCombinedBags", "BankPanel", "BankPanelItemButtonMixin", "MerchantFrame", "MerchantBuyBackItemItemButton", "MERCHANT_ITEMS_PER_PAGE", "BUYBACK_ITEMS_PER_PAGE", "GetMerchantItemLink", "GetBuybackItemLink", "GetNumBuybackItems", "ContainerFrameContainer", "CreateFrame",
+	"C_Container", "C_Item", "C_TransmogCollection", "C_TooltipInfo", "_G", "ContainerFrameCombinedBags", "BankPanel", "BankPanelItemButtonMixin", "MerchantFrame", "MerchantBuyBackItemItemButton", "MERCHANT_ITEMS_PER_PAGE", "BUYBACK_ITEMS_PER_PAGE", "GetMerchantItemLink", "GetBuybackItemLink", "GetNumBuybackItems", "QuestInfoFrame", "QuestInfoRewardsFrame", "MapQuestInfoRewardsFrame", "GetQuestItemLink", "GetQuestLogItemLink", "ContainerFrameContainer", "CreateFrame",
 	"debugprofilestop", "EventRegistry", "EventUtil", "GENERAL", "hooksecurefunc", "LibStub", "UIParent", "wipe",
 }
 files["tests"] = { std = "+busted" }

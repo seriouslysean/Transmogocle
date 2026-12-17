@@ -8,6 +8,7 @@ local _, ns = ...
 -- question bank page: why do bank items show no mark (no look, hidden button, or no hook call)?
 -- question bank marks slow: is a slow bank page spent on first reads, on making marks, or on neither?
 -- question merchant page: does each merchant and buyback item get the state its look has, and how long does a page take?
+-- question quest rewards: does each quest reward item get the state its look has, in the quest giver's window and the quest log?
 -- question bag marks slow: is a slow bag pass spent on first reads of an item's look, on making marks, or on neither?
 ns.module.testerKeep = {}
 

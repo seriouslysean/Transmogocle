@@ -71,7 +71,7 @@ local function MarkButton(itemButton, link)
 	local state = ns.db.enabled ~= false and itemButton:IsVisible() and ns.StateFor(link)
 	if not state or (OWNED[state] and not ns.db.ownedChecks) then
 		Hide(itemButton)
-		return
+		return state
 	end
 	local mark = Mark(itemButton)
 	-- Blizzard scales bag frames down to fit the screen, and the mark's parent is not the bag.
@@ -83,6 +83,7 @@ local function MarkButton(itemButton, link)
 		shadow:SetAtlas(ATLAS[state])
 	end
 	mark:Show()
+	return state
 end
 
 local function MarkFrame(frame)
@@ -157,23 +158,39 @@ local function MarkBankPage()
 end
 
 -- The merchant's buttons are fixed and named, and one draw fills a whole page (Mainline/MerchantFrame.lua).
+-- Read on the first draw, from Blizzard's page sizes.
+local merchantButtons = {}
+
+-- Blizzard redraws the merchant on every bag change, open or not (MerchantFrame.lua, MerchantFrame_OnEvent).
 local function MarkMerchantPage()
+	if not merchantButtons[1] then
+		for i = 1, math.max(MERCHANT_ITEMS_PER_PAGE, BUYBACK_ITEMS_PER_PAGE) do
+			merchantButtons[i] = _G["MerchantItem" .. i .. "ItemButton"]
+		end
+	end
+	if not MerchantFrame:IsVisible() then
+		for _, itemButton in ipairs(merchantButtons) do
+			Hide(itemButton)
+		end
+		Hide(MerchantBuyBackItemItemButton)
+		return
+	end
 	--@debug@
 	local started, reads, created = debugprofilestop(), ns.reads or 0, ns.created or 0
 	local items = {}
 	--@end-debug@
 	local buyback = MerchantFrame.selectedTab ~= 1
-	for i = 1, math.max(MERCHANT_ITEMS_PER_PAGE, BUYBACK_ITEMS_PER_PAGE) do
-		local itemButton, link = _G["MerchantItem" .. i .. "ItemButton"], nil
+	for i, itemButton in ipairs(merchantButtons) do
+		local link
 		if buyback then
 			link = GetBuybackItemLink(i)
 		elseif i <= MERCHANT_ITEMS_PER_PAGE then
 			link = GetMerchantItemLink((MerchantFrame.page - 1) * MERCHANT_ITEMS_PER_PAGE + i)
 		end
-		MarkButton(itemButton, link)
+		local state = MarkButton(itemButton, link)
 		--@debug@
 		if link and itemButton:IsVisible() then
-			table.insert(items, C_Item.GetItemInfoInstant(link) .. ":" .. tostring(ns.StateFor(link)))
+			table.insert(items, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
 		end
 		--@end-debug@
 	end
@@ -192,7 +209,7 @@ local function HideFrame(frame)
 	end
 end
 
--- Every open bag's items again, and no mark left on a button that is gone.
+-- Every open bag, bank page and merchant page again, and no mark left on a button that is gone.
 local function RefreshAll()
 	for itemButton in pairs(marks) do
 		if not (ns.db.enabled ~= false and itemButton:IsVisible()) then
@@ -209,9 +226,7 @@ local function RefreshAll()
 			MarkBankButton(itemButton)
 		end
 	end
-	if MerchantFrame:IsVisible() then
-		MarkMerchantPage()
-	end
+	MarkMerchantPage()
 end
 ns.RefreshMarks = RefreshAll
 

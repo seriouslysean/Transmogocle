@@ -16,77 +16,87 @@ function ns.StartWorkingLog()
 	ns.toolkit:StartLog(ns.module, ns.db, {})
 end
 
--- Mark gallery: every candidate check and X the game ships, on one item icon at three sizes, shown beside the
--- bags while they are open. Plain textures only, so the gamepad cursor never stops on it.
+-- Mark gallery: every candidate mark the game ships, numbered, on one item icon at 14 px, and the collection
+-- borders over the whole icon. Shown beside the bags while they are open. Plain textures only, so the gamepad
+-- cursor never stops on it.
 local GALLERY = {
-	{ check = "common-icon-checkmark", x = "common-icon-redx" },
-	{ check = "UI-LFG-ReadyMark", x = "UI-LFG-DeclineMark" },
-	{ check = "checkmark-minimal", x = "groupfinder-icon-redx" },
-	{ check = "Interface\\Buttons\\UI-CheckBox-Check", x = "Interface\\Buttons\\UI-GroupLoot-Pass-Up", file = true },
-	{ check = "worldquest-tracker-checkmark", x = "adventureguide-redx" },
-	{ check = "housing-dashboard-small-checkmark", x = "auctionhouse-ui-filter-redx" },
-	{ check = "TrackingCheckmark", x = "lootroll-toast-icon-pass-up" },
+	"common-icon-checkmark", "UI-LFG-ReadyMark", "checkmark-minimal", "Interface\\Buttons\\UI-CheckBox-Check",
+	"worldquest-tracker-checkmark", "housing-dashboard-small-checkmark", "TrackingCheckmark",
+	"groupfinder-icon-greencheckmark", "auctionhouse-icon-checkmark", "activities-icon-checkmark-small",
+	"activities-icon-checkmark-small-yellow", "common-dropdown-icon-checkmark-yellow-classic",
+	"common-dropdown-icon-checkmark-yellow-classic-2", "event-scheduler-green-checkmark", "Adventures-Checkmark",
+	"CovenantSanctum-Renown-Checkmark-Large", "AlliedRace-UnlockingFrame-Checkmark", "islands-queue-progressbar-checkmark",
+	"common-icon-redx", "UI-LFG-DeclineMark", "groupfinder-icon-redx", "adventureguide-redx",
+	"auctionhouse-ui-filter-redx", "communities-icon-redx", "lootroll-toast-icon-pass-up",
+	"Interface\\Buttons\\UI-GroupLoot-Pass-Up",
+	"common-icon-plus", "Char-Stat-Plus", "UI-LFG-PendingMark", "bags-newitem", "friends-icon-eye",
+	"Bonus-Objective-Star", "campcollection-icon-star", "FXAM-QuestBang",
 }
-local SIZES = { 12, 14, 16 }
+-- Blizzard's wardrobe draws these around each item it shows (Blizzard_Collections).
+local BORDERS = { "collections-itemborder-collected", "collections-itemborder-uncollected" }
+local MARK_SIZE = 14
+local COLUMNS = 9
 local ITEM_ICON = "Interface\\Icons\\INV_Chest_Chain"
 local ITEM_SIZE = 37
-local CELL = 44
+local CELL = 46
 
 local gallery
 
-local function Cell(parent, column, row, path, size, isFile, alpha)
-	local x, y = 40 + (column - 1) * CELL, -30 - (row - 1) * CELL
+local function IsFile(path)
+	return path:find("\\") ~= nil
+end
+
+local function Item(parent, index)
+	local column, row = (index - 1) % COLUMNS, math.floor((index - 1) / COLUMNS)
 	local icon = parent:CreateTexture(nil, "ARTWORK")
 	icon:SetTexture(ITEM_ICON)
 	icon:SetSize(ITEM_SIZE, ITEM_SIZE)
-	icon:SetPoint("TOPLEFT", x, y)
-	local mark = parent:CreateTexture(nil, "OVERLAY")
-	if isFile then
-		mark:SetTexture(path)
-	else
-		mark:SetAtlas(path)
-	end
-	mark:SetSize(size, size)
-	mark:SetPoint("TOPRIGHT", icon, "TOPRIGHT", -1, 0)
-	mark:SetAlpha(alpha or 1)
-end
-
-local function Label(parent, text, point, x, y)
-	local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	label:SetPoint(point, x, y)
-	label:SetText(text)
-	return label
+	icon:SetPoint("TOPLEFT", 12 + column * CELL, -12 - row * (CELL + 10))
+	local number = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	number:SetPoint("TOP", icon, "BOTTOM", 0, -1)
+	number:SetText(tostring(index))
+	return icon
 end
 
 local function BuildGallery()
 	gallery = CreateFrame("Frame", nil, UIParent, "TooltipBackdropTemplate")
 	gallery:SetFrameStrata("HIGH")
-	gallery:SetSize(40 + 7 * CELL + 10, 40 + #GALLERY * CELL + #GALLERY * 14 + 20)
-	gallery:SetPoint("CENTER", UIParent, "CENTER", -260, 0)
-	Label(gallery, "check 12 14 16, dim 14 | x 12 14 16", "TOPLEFT", 40, -10)
-	local missing = {}
-	for row, pair in ipairs(GALLERY) do
-		Label(gallery, tostring(row), "TOPLEFT", 14, -30 - (row - 1) * CELL - 12)
-		for column, size in ipairs(SIZES) do
-			Cell(gallery, column, row, pair.check, size, pair.file)
+	local count = #GALLERY + #BORDERS
+	local rows = math.ceil(count / COLUMNS)
+	gallery:SetSize(24 + COLUMNS * CELL, 24 + rows * (CELL + 10) + 14 * math.ceil(count / 3) + 8)
+	gallery:SetPoint("CENTER", UIParent, "CENTER", -230, 0)
+	local missing, legend = {}, {}
+	for index, path in ipairs(GALLERY) do
+		local mark = gallery:CreateTexture(nil, "OVERLAY")
+		if IsFile(path) then
+			mark:SetTexture(path)
+		else
+			mark:SetAtlas(path)
+			if not C_Texture.GetAtlasInfo(path) then table.insert(missing, path) end
 		end
-		Cell(gallery, 4, row, pair.check, 14, pair.file, 0.5)
-		for column, size in ipairs(SIZES) do
-			Cell(gallery, 4 + column, row, pair.x, size, pair.file)
-		end
-		for _, path in ipairs({ pair.check, pair.x }) do
-			if not pair.file and not C_Texture.GetAtlasInfo(path) then
-				table.insert(missing, path)
-			end
-		end
+		mark:SetSize(MARK_SIZE, MARK_SIZE)
+		mark:SetPoint("TOPRIGHT", Item(gallery, index), "TOPRIGHT", -1, 0)
+		table.insert(legend, index .. " " .. path:match("[^\\]+$"))
 	end
-	local legend = {}
-	for row, pair in ipairs(GALLERY) do
-		table.insert(legend, ("%d %s / %s"):format(row, pair.check:match("[^\\]+$"), pair.x:match("[^\\]+$")))
+	for offset, atlas in ipairs(BORDERS) do
+		local index = #GALLERY + offset
+		local border = gallery:CreateTexture(nil, "OVERLAY")
+		border:SetAtlas(atlas)
+		border:SetAllPoints(Item(gallery, index))
+		if not C_Texture.GetAtlasInfo(atlas) then table.insert(missing, atlas) end
+		table.insert(legend, index .. " " .. atlas)
 	end
-	local text = Label(gallery, table.concat(legend, "\n"), "TOPLEFT", 14, -30 - #GALLERY * CELL - 6)
-	text:SetJustifyH("LEFT")
-	ns.toolkit:Trace(ns.module, "gallery shown", "candidates", #GALLERY, "missing", (table.concat(missing, ",")))
+	for column = 1, 3 do
+		local lines = {}
+		for index = column, #legend, 3 do
+			table.insert(lines, legend[index])
+		end
+		local text = gallery:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		text:SetPoint("TOPLEFT", 12 + (column - 1) * math.floor(COLUMNS * CELL / 3), -12 - rows * (CELL + 10))
+		text:SetJustifyH("LEFT")
+		text:SetText(table.concat(lines, "\n"))
+	end
+	ns.toolkit:Trace(ns.module, "gallery shown", "candidates", count, "missing", (table.concat(missing, ",")))
 end
 
 local galleryOwner = {}

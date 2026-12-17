@@ -13,4 +13,5 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	ns.InitSettings()
 	-- Working builds only: the module's Troubleshooting.lua defines it inside its debug markers (docs/rules.md, "Working build").
 	if ns.StartWorkingLog then ns.StartWorkingLog() end
+	ns.InitMarks()
 end)

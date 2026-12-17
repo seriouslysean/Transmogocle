@@ -10,7 +10,7 @@ function ns.InitSettings()
 	toolkit:BuildOptions(module, ns.db, {
 		{ heading = GENERAL, place = "features", rows = {
 			{ kind = "checkbox", key = "enabled", label = L["Enable Transmogocle"], default = true,
-				tooltip = L["Turns Transmogocle on or off."] },
+				tooltip = L["Turns Transmogocle on or off."], onChange = ns.RefreshMarks },
 		} },
 	})
 	toolkit:RegisterCommands(module, ns.commands)

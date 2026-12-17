@@ -6,6 +6,7 @@ globals = { "TransmogocleDB", "SlashCmdList", "SLASH_BOLTGRIP1", "BINDING_HEADER
 max_line_length = false
 ignore = { "21./self", "212" }
 read_globals = {
-	"EventUtil", "GENERAL", "LibStub",
+	"C_Container", "C_Item", "C_TransmogCollection", "ContainerFrameUtil_EnumerateContainerFrames", "CreateFrame",
+	"debugprofilestop", "EventRegistry", "EventUtil", "GENERAL", "hooksecurefunc", "LibStub", "UIParent", "wipe",
 }
 files["tests"] = { std = "+busted" }

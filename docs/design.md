@@ -34,7 +34,7 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 - Art is Blizzard's pair, `common-icon-checkmark` and `common-icon-redx`. Forever's own character creation uses both (`Blizzard_CharacterCreate/Camelot/Blizzard_CharacterCreate.lua`).
 - The dimmed check differs from the check by alpha, so it reads without color. The X differs by shape.
 - Size comes from the live frame. Measure the junk coin on a bag button in game, and match it.
-- One setting leaves the X off, so only looks the player has are marked. Which state it hides is to be confirmed with the owner before it is built. Its label is the owner's.
+- All three marks always show. There is no setting in the first version.
 
 ## Frames
 

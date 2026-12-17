@@ -65,7 +65,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 | 7 | Mail | inbox items and an open letter's items | |
 | 8 | Trade | both sides | |
 | 9 | Auction house | browse results | |
-| 10 | Crafting | the recipe's product in the professions window | later, careful |
+| 10 | Crafting | the selected recipe's product icon in the professions window; recipe row marks decided after it | later, careful |
 | 11 | Crafting orders | the customer orders window | later, careful |
 | 12 | Guild bank | | if Forever has one in use |
 

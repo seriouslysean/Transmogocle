@@ -10,6 +10,24 @@ local stateOf = {}
 --@debug@
 -- Sources already traced this session, so a redraw writes no line again.
 local traced = {}
+-- Blizzard's collection lines, by global name, to see which one its own tooltip shows for each state on Forever.
+local TOOLTIP_LINES = {
+	"TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN", "TRANSMOGRIFY_TOOLTIP_APPEARANCE_UNKNOWN",
+	"TRANSMOGRIFY_TOOLTIP_ITEM_UNKNOWN_APPEARANCE_KNOWN", "TRANSMOGRIFY_TOOLTIP_APPEARANCE_UNCOLLECTABLE",
+	"TRANSMOGRIFY_TOOLTIP_APPEARANCE_UNUSABLE",
+}
+
+local function TooltipLine(link)
+	local data = C_TooltipInfo.GetHyperlink(link)
+	for _, line in ipairs(data and data.lines or {}) do
+		for _, name in ipairs(TOOLTIP_LINES) do
+			if _G[name] and line.leftText == _G[name] then
+				return name
+			end
+		end
+	end
+	return "none"
+end
 --@end-debug@
 
 local function SourceID(link)
@@ -68,7 +86,8 @@ function ns.StateFor(link)
 			"source_conditional", info and info.sourceIsCollectedConditional,
 			"appearance_collected", info and info.appearanceIsCollected,
 			"any_valid", info and info.isAnySourceValidForPlayer,
-			"can_display", info and info.canDisplayOnPlayer, "can_collect", canCollect)
+			"can_display", info and info.canDisplayOnPlayer, "can_collect", canCollect,
+			"tooltip_line", (TooltipLine(link)))
 	end
 	--@end-debug@
 	return state

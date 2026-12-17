@@ -3,7 +3,8 @@ local _, ns = ...
 --@debug@
 -- The toolkit's working-build log. Each new item's appearance fields are traced, with blocked actions and
 -- error lines from the game beside them. A tester build keeps only the lines in testerKeep.
--- question appearance read: which of the appearance fields decides whether this character can learn a look on Forever?
+-- question appearance read: which of the appearance fields decides whether this character can learn a look on Forever,
+-- and which collection line does Blizzard's own tooltip show for each state?
 -- question gallery shown: do the candidate badge designs draw on Forever, with real bag icons, so the owner can pick?
 ns.module.testerKeep = {}
 

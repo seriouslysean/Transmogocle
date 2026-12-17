@@ -1,0 +1,85 @@
+# Design
+
+Transmogocle marks an item's icon with whether the current character has its appearance. Client WoW Forever 1.60.1 (71427). Blizzard's UI source is the `forever` branch at that build.
+
+## The job
+
+- Show, on an item icon the player already sees, whether its look is in their collection.
+- Read only the player's own collection, from the game. Ship no data.
+- Leave out where an appearance drops, set counts and lists of missing looks. Forever's wardrobe hides uncollected appearances on purpose (`Blizzard_Collections/Camelot/Blizzard_Wardrobe.lua`, `InitItemsFilterButtonSetupMenu`). Showing them would hand the player what they have not found (ethos rule 1).
+
+## States
+
+Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/TransmogItemsDocumentation.lua`).
+
+1. `C_TransmogCollection.GetItemInfo(itemLink)` gives `itemAppearanceID` and `itemModifiedAppearanceID`. No ID means the item has no appearance, so no mark.
+2. `C_TransmogCollection.GetAppearanceInfoBySource(itemModifiedAppearanceID)` gives the collected fields. It may return nothing (`MayReturnNothing`).
+3. `C_TransmogCollection.PlayerCanCollectSource(itemModifiedAppearanceID)` gives `hasItemData` and `canCollect`.
+
+| State | Test | Mark |
+|---|---|---|
+| Have | `sourceIsCollected` | check |
+| Have from another item | `appearanceIsCollected` and not `sourceIsCollected` | dimmed check |
+| Don't have, can learn | step 2 gives nothing or neither field, and `canCollect` | red X |
+| Can't learn on this character | step 2 gives nothing or neither field, and not `canCollect` | none |
+| No appearance | no ID from step 1 | none |
+
+- Blizzard reads nothing from step 2 as uncollected, with every source hidden until collected or not collectable, and then asks `PlayerCanCollectSource` (`Blizzard_FrameXMLUtil/CollectionsUtil.lua`, `GetPreferredSourceID`). Forever hides uncollected looks, so this is likely the usual uncollected case.
+- Without `hasItemData`, ask again on `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE`, as Blizzard does (same file; `TransmogDocumentation.lua`).
+- Whether Forever restricts learning by class or armor type is not known. The working build logs `isAnySourceValidForPlayer`, `canDisplayOnPlayer`, `sourceIsCollectedPermanent`, `sourceIsCollectedConditional` and `canCollect` together on each new item, so the game shows which one decides.
+
+## Marks
+
+- Blizzard's form is the corner mark on a bag item button. `JunkIcon` (`bags-junkcoin`) and `UpgradeIcon` (`bags-greenarrow`) sit top-left on `OVERLAY` (`Blizzard_UIPanels_Game/Mainline/ContainerFrame.xml`). Transmogocle's mark sits top-right, so it never covers them.
+- Art is Blizzard's pair, `common-icon-checkmark` and `common-icon-redx`. Forever's own character creation uses both (`Blizzard_CharacterCreate/Camelot/Blizzard_CharacterCreate.lua`).
+- The dimmed check differs from the check by alpha, so it reads without color. The X differs by shape.
+- Size comes from the live frame. Measure the junk coin on a bag button in game, and match it.
+- One setting leaves the X off, so only looks the player has are marked. Which state it hides is to be confirmed with the owner before it is built. Its label is the owner's.
+
+## Frames
+
+Decision 0037's form, as Omniadjustor's marks do it (`Omniadjustor/Marks.lua`).
+
+- One holder frame on `UIParent`. Every mark frame's parent is the holder, never a Blizzard frame.
+  - Smart navigation hooks every `CreateFrame` that has a parent, and refreshes the parent's gamepad panel from it (`Blizzard_GamepadSmartNavigation/SmartNavigation.lua`, `SetupFrameHooks`, `UpdateParent`). From addon code that refresh is refused, and the player sees "Interface action failed because of an AddOn".
+  - The holder is in no gamepad panel, so it sets off no refresh, and making a mark lazily is fine.
+- Keep each button's mark and state in weak tables keyed by the button. Write no field on Blizzard's frames.
+- Read the button's strata and level each time a mark is placed.
+- Give a mark no mouse script, so smart navigation never treats it as a button (`Blizzard_GamepadSmartNavigation/Utility.lua`, `SmartNavigation_CanFocusFrame`).
+- A mark does not hide with its button, because its parent is the holder. Each surface names its hide trigger below. A sweep hides any mark whose button is not `IsVisible`, as Omniadjustor does.
+- The pool stays in Transmogocle until it works on the Deck. The kit then takes the shared part in one pull request, with Omniadjustor moving to it (games-wow-kit, 2026-12-16).
+
+## Surfaces, first version
+
+Item icons only. The crafting window comes later.
+
+| Surface | Blizzard's frame | Mark on | Hide on | Source |
+|---|---|---|---|---|
+| Bags | `ContainerFrame1` to `ContainerFrame7`, `ContainerFrameCombinedBags` | each frame's `UpdateItems` | `ContainerFrame.CloseBag` | `Mainline/ContainerFrame.lua`, `game.md`, "Bags" |
+| Bank | `BankPanel` item buttons | `hooksecurefunc(BankPanelItemButtonMixin, "Refresh")` | bank frame `OnHide`, sweep | `Mainline/BankFrameTemplates.lua`; `Camelot/BankFrame.lua` calls it by table lookup |
+| Loot | `LootFrame.ScrollBox` rows, `frame.Item` | `LOOT_OPENED`, `LOOT_SLOT_CLEARED`, through `ScrollBox:ForEachFrame` | `LOOT_CLOSED`, sweep | `Mainline/LootFrame.lua` |
+| Loot rolls, mouse and keyboard | `GroupLootFrame1` to `4`, `frame.IconFrame` | `HookScript("OnShow")`, link from `GetLootRollItemLink(frame.rollID)` | `HookScript("OnHide")` | `Mainline/GroupLootFrame.lua`, `GroupLootFrame.xml` |
+| Merchant | `MerchantItem1` to `10`, buyback `MerchantItem1` to `12` and `MerchantBuyBackItem` | `MerchantFrame_UpdateMerchantInfo`, `MerchantFrame_UpdateBuybackInfo` | merchant `OnHide`, sweep | `Mainline/MerchantFrame.lua` |
+
+- The loot window marks from events, not `ScrollUtil.AddInitializedFrameCallback`. That call stores our function in the ScrollBox's callback table (`Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua`), and the rules forbid writing into Blizzard's lists.
+- A loot mark outside the ScrollBox's rect hides. A row whose slot type is `None` has no `Item` and gets no mark.
+- Buyback links come from `GetBuybackItemLink`.
+- Under the Gamepad UI the roll frames hide (`GroupLootContainer_InitGamepad`). Rolls show instead in `GamepadGroupLootRollFrame`, a ScrollBox list toggled by `ToggleLootRollFrame` (`Mainline/GroupLootFrame.lua`). Its rows are a second roll surface, built after the first five work on the Deck.
+- Mail, auction house, trade and quest rewards come after these work on the Deck.
+
+## Updates
+
+- Mark on the surface's own update and the events above only. No `OnUpdate`, no timer.
+- Cache the item link's appearance IDs, so a bag update asks `GetItemInfo` once per item.
+- Cache each state by `itemModifiedAppearanceID`. Whether a look is had from another item depends on the whole appearance, so `TRANSMOG_COLLECTION_SOURCE_ADDED` and `TRANSMOG_COLLECTION_SOURCE_REMOVED` wipe the whole state cache and redraw the shown marks (`TransmogDocumentation.lua`).
+- `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE` clears the cached "can't learn" states.
+- Measure the first bank open and a full merchant page on the Deck. No frame of Transmogocle's goes over 5 ms (decision 0003).
+
+## Tooltip
+
+- Forever may already say in an item's tooltip whether its appearance is collected. Read `C_TooltipInfo.GetBagItem` lines on an uncollected item in the working build, with no other transmog addon on.
+- Add a line only if the game leaves it out. Use Blizzard's strings, `TRANSMOGRIFY_TOOLTIP_APPEARANCE_UNKNOWN` and `TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN` (`Mainline/DressUpFrames.lua`), through `TooltipDataProcessor.AddTooltipPostCall` (`game.md`, "Tooltips").
+
+## Departs from Blizzard
+
+- None.

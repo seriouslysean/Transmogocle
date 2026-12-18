@@ -1,4 +1,4 @@
--- Marks on bag, bank, merchant and quest reward items: the wardrobe icon for a look to learn, and with the option a check for an owned look, in the
+-- Marks on bag, bank, merchant, quest reward, loot and mail items: the wardrobe icon for a look to learn, and with the option a check for an owned look, in the
 -- item's top-right corner (docs/design.md, "Marks").
 local _, ns = ...
 
@@ -336,13 +336,51 @@ local function MarkLootWindow()
 	--@end-debug@
 end
 
+-- The mail frames' buttons are fixed and named (Mainline/MailFrame.xml). An inbox row shows its first item's icon.
+local inboxButtons, openMailButtons, sendMailButtons = {}, {}, {}
+
+-- One pass over the inbox page, the open letter and the send tab: a few dozen buttons, read from cached states.
+local function MarkMail()
+	if not inboxButtons[1] then
+		for i = 1, INBOXITEMS_TO_DISPLAY do
+			inboxButtons[i] = _G["MailItem" .. i .. "Button"]
+		end
+		for i = 1, ATTACHMENTS_MAX_RECEIVE do
+			openMailButtons[i] = OpenMailFrame.OpenMailAttachments[i]
+		end
+		for i = 1, ATTACHMENTS_MAX_SEND do
+			sendMailButtons[i] = SendMailFrame.SendMailAttachments[i]
+		end
+	end
+	--@debug@
+	local started = debugprofilestop()
+	--@end-debug@
+	local inbox = InboxFrame:IsVisible()
+	for i, itemButton in ipairs(inboxButtons) do
+		local index = (InboxFrame.pageNum - 1) * INBOXITEMS_TO_DISPLAY + i
+		MarkButton(itemButton, inbox and index <= GetInboxNumItems() and select(15, GetInboxHeaderInfo(index)) or nil)
+	end
+	local letter = OpenMailFrame:IsVisible() and InboxFrame.openMailID
+	for i, itemButton in ipairs(openMailButtons) do
+		MarkButton(itemButton, letter and GetInboxItemLink(letter, i) or nil)
+	end
+	local sending = SendMailFrame:IsVisible()
+	for i, itemButton in ipairs(sendMailButtons) do
+		-- The client lists no link call for a send slot, and the item's ID reads the same look (Mainline/MailFrame.lua, GetSendMailItem).
+		MarkButton(itemButton, sending and select(2, GetSendMailItem(i)) or nil)
+	end
+	--@debug@
+	ns.toolkit:Time(ns.module, "mail marks", started)
+	--@end-debug@
+end
+
 local function HideFrame(frame)
 	for _, itemButton in frame:EnumerateValidItems() do
 		Hide(itemButton)
 	end
 end
 
--- Every open bag, bank page, merchant page, quest reward and loot row again, and no mark left on a button that is gone.
+-- Every open bag, bank page, merchant page, quest reward, loot row and mail item again, and no mark left on a button that is gone.
 local function RefreshAll()
 	for itemButton in pairs(marks) do
 		if not (ns.db.enabled ~= false and itemButton:IsVisible()) then
@@ -362,6 +400,7 @@ local function RefreshAll()
 	MarkMerchantPage()
 	MarkQuestRewards()
 	MarkLootWindow()
+	MarkMail()
 end
 ns.RefreshMarks = RefreshAll
 
@@ -405,6 +444,14 @@ function ns.InitMarks()
 	LootFrame:HookScript("OnHide", MarkLootWindow)
 	LootFrame.HideAnim:HookScript("OnPlay", MarkLootWindow)
 	LootFrame.ScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, MarkLootWindow, lootButtons)
+	-- Each inbox page, letter and send draw, including the redraws on MAIL_INBOX_UPDATE and MAIL_SEND_INFO_UPDATE
+	-- (Mainline/MailFrame.lua, MailMixin:OnEvent), and every frame that closes or swaps with a tab.
+	hooksecurefunc(InboxFrame, "Update", MarkMail)
+	hooksecurefunc(OpenMailFrame, "Update", MarkMail)
+	hooksecurefunc("SendMailFrame_Update", MarkMail)
+	for _, frame in ipairs({ MailFrame, InboxFrame, OpenMailFrame, SendMailFrame }) do
+		frame:HookScript("OnHide", MarkMail)
+	end
 	-- Blizzard scales the other open bags again on each open and close, so both redraw.
 	EventRegistry:RegisterCallback("ContainerFrame.OpenBag", Refresh, ns)
 	EventRegistry:RegisterCallback("ContainerFrame.CloseBag", function(_, frame)

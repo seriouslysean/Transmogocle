@@ -317,6 +317,23 @@ end
 -- A closing window fades out (Mainline/ScrollingFlatPanel.lua, PlayCloseAnimation), so its marks go when the fade starts.
 local function MarkLootWindow()
 	local open = LootFrame:IsVisible() and not LootFrame.HideAnim:IsPlaying()
+	--@debug@
+	-- Where each shown loot mark is, before this pass changes it: a mark made and shown has not been seen on screen.
+	for itemButton in pairs(lootButtons) do
+		local mark = marks[itemButton]
+		if mark and mark:IsShown() then
+			local parent = mark:GetParent()
+			local function Rect(frame)
+				local left, bottom, width, height = frame:GetRect()
+				return left and ("%.0f,%.0f,%.0fx%.0f"):format(left, bottom, width, height) or "none"
+			end
+			ns.toolkit:Trace(ns.module, "loot mark", "visible", mark:IsVisible(), "alpha", ("%.2f"):format(mark:GetEffectiveAlpha()),
+				"rect", Rect(mark), "button", Rect(itemButton), "parent", parent == holder and "holder" or Rect(parent),
+				"parent_visible", parent:IsVisible(), "strata", mark:GetFrameStrata(), "level", mark:GetFrameLevel(),
+				"atlas", tostring(mark.Icon:GetAtlas()), "scale", (("%.2f"):format(mark:GetEffectiveScale())))
+		end
+	end
+	--@end-debug@
 	Sweep(lootButtons, open)
 	if not open then
 		return

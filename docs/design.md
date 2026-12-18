@@ -20,13 +20,13 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 |---|---|---|
 | Have | `sourceIsCollected` | green check, only with the owned-checks option |
 | Have from another item | `appearanceIsCollected` and not `sourceIsCollected` | yellow check, only with the owned-checks option |
-| Don't have, can learn | step 2 gives nothing or neither field, and `canCollect` | wardrobe icon |
-| Can't learn on this character | step 2 gives nothing or neither field, and not `canCollect` | none |
+| Don't have | step 2 gives nothing or neither field, once `hasItemData` | wardrobe icon |
 | No appearance | no ID from step 1 | none |
 
 - Blizzard reads nothing from step 2 as uncollected, with every source hidden until collected or not collectable, and then asks `PlayerCanCollectSource` (`Blizzard_FrameXMLUtil/CollectionsUtil.lua`, `GetPreferredSourceID`). Forever hides uncollected looks, so this is likely the usual uncollected case.
 - Without `hasItemData`, ask again on `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE`, as Blizzard does (same file; `TransmogDocumentation.lua`).
-- Whether Forever restricts learning by class or armor type is not known. The working build logs `isAnySourceValidForPlayer`, `canDisplayOnPlayer`, `sourceIsCollectedPermanent`, `sourceIsCollectedConditional` and `canCollect` together on each new item, so the game shows which one decides.
+- Any character learns any look on Forever: one it can't wear is learned by selling or disenchanting the item. `canCollect` answers only for equipping, so it decides nothing. Measured on the Deck, 2026-12-17, build 1699a76: a druid sold Training Sword of the Eagle (item 8178, `canCollect` false, `isAnySourceValidForPlayer` false) and the game added it to the collection; 26 other items that character can't use read as collected.
+- Not tested: a class-locked item ("Requires" a class). It gets the wardrobe icon like any other until a test shows it can't be learned.
 
 ## Marks
 

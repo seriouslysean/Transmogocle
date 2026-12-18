@@ -33,11 +33,13 @@ local function ReadState(source)
 		return ns.STATE.OTHER_ITEM, info
 	end
 	-- Nothing from the call means uncollected (Blizzard_FrameXMLUtil/CollectionsUtil.lua, GetPreferredSourceID).
+	-- Any character learns any look on Forever, by selling or disenchanting what it can't wear, so canCollect, which
+	-- answers for equipping, does not decide (docs/design.md, "States").
 	local hasData, canCollect = C_TransmogCollection.PlayerCanCollectSource(source)
 	if not hasData then
 		return nil, info
 	end
-	return canCollect and ns.STATE.LEARNABLE or false, info, canCollect
+	return ns.STATE.LEARNABLE, info, canCollect
 end
 
 -- The mark for an item link: a ns.STATE value, false for none, nil while the game is still loading its data.

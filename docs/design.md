@@ -47,6 +47,7 @@ Decision 0037's form, as Omniadjustor's marks do it (`Omniadjustor/Marks.lua`).
   - The holder is in no gamepad panel, so it sets off no refresh, and making a mark lazily is fine.
 - Keep each button's mark and state in weak tables keyed by the button. Write no field on Blizzard's frames.
 - Read the button's strata and level each time a mark is placed.
+- Draw a mark one strata above its button's. A toplevel window draws over a mark in its own strata at any level: bags in MEDIUM, and the loot window in HIGH (Mac, 2026-12-18: a HIGH mark at level 8 over a level 1 loot window was not seen; a higher strata was).
 - Give a mark no mouse script, so smart navigation never treats it as a button (`Blizzard_GamepadSmartNavigation/Utility.lua`, `SmartNavigation_CanFocusFrame`).
 - A mark does not hide with its button, because its parent is ours. Each surface names its hide trigger below. A sweep hides any mark whose button is not `IsVisible`, as Omniadjustor does.
 - The pool stays in Transmogocle until it works on the Deck. The kit then takes the shared part in one pull request, with Omniadjustor moving to it (games-wow-kit, 2026-12-16).

@@ -18,13 +18,15 @@ local SMALL_OVERHANG = 1
 local OVERHANG = 2
 -- Four black copies one unit off each diagonal make the outline.
 local OUTLINE = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }
--- Blizzard's bag frames are toplevel, raised above everything in their MEDIUM strata as they open, so a mark at
--- any MEDIUM level draws under the items. HIGH is the strata Blizzard uses above them (Mainline/ContainerFrame.xml,
--- ContainerFrameCombinedBags.CountContainer).
-local ABOVE_BAGS = "HIGH"
+-- A toplevel window raised as it opens draws over a mark in its own strata at any level: bags in MEDIUM
+-- (Mainline/ContainerFrame.xml), and the loot window in HIGH (Mainline/LootFrame.xml), seen on the Mac with marks at a
+-- higher level than the window. A mark draws one strata above its item's, from the client's strata order.
+local STRATA_ABOVE = {
+	BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG", DIALOG = "FULLSCREEN",
+	FULLSCREEN = "FULLSCREEN_DIALOG", FULLSCREEN_DIALOG = "TOOLTIP", TOOLTIP = "TOOLTIP",
+}
 -- Above the item button's own textures, cooldown and count.
 local OVERLAY_LEVELS = 5
-local CLIP_LEVELS = 10
 
 -- Our own frames, anchored over Blizzard's item buttons, under the holder or a clip frame of our own. A mark made with a Blizzard parent sets off smart
 -- navigation's refresh from addon code, which the game refuses (docs/design.md, "Frames").
@@ -92,7 +94,7 @@ local function MarkButton(itemButton, link, parent, corner, small)
 	local mark = Mark(itemButton, parent, corner, small)
 	-- Blizzard scales bag frames down to fit the screen, and the mark's parent is not the bag.
 	mark:SetScale(itemButton:GetEffectiveScale() / mark:GetParent():GetEffectiveScale())
-	mark:SetFrameStrata(ABOVE_BAGS)
+	mark:SetFrameStrata(STRATA_ABOVE[itemButton:GetFrameStrata()])
 	mark:SetFrameLevel(itemButton:GetFrameLevel() + OVERLAY_LEVELS)
 	-- A redraw mostly finds the same state, so the five atlas sets run only on a change.
 	if mark.state ~= state then
@@ -189,7 +191,6 @@ local function ClipOf(frame)
 	if not clip then
 		clip = CreateFrame("Frame", nil, UIParent)
 		clip:SetClipsChildren(true)
-		clip:SetFrameStrata(ABOVE_BAGS)
 		-- Our own fade, as Blizzard's fade list is theirs to write (Blizzard_SharedXML/Shared/Frame/UIFrameFade.lua).
 		clip.FadeIn = clip:CreateAnimationGroup()
 		clip.FadeIn:SetToFinalAlpha(true)
@@ -215,9 +216,7 @@ local function ClipFor(frame)
 	end
 	clip:ClearAllPoints()
 	clip:SetAllPoints(area)
-	-- The loot window sits in HIGH and raises itself as it opens (Mainline/LootFrame.xml, toplevel), so a clip left at a
-	-- low level draws its marks under the rows. Above the rows and their item buttons, which sit a few levels over the frame.
-	clip:SetFrameLevel(frame:GetFrameLevel() + CLIP_LEVELS)
+	clip:SetFrameStrata(STRATA_ABOVE[frame:GetFrameStrata()])
 	return clip
 end
 
@@ -303,14 +302,7 @@ local function MarkLootRow(row)
 		-- An auto-looted row slides away before it hides (LootFrameMixin:OnEvent, LOOT_SLOT_CLEARED).
 		local link = GetLootSlotType(slot) == Enum.LootSlotType.Item and not row.SlideOutRightAnim:IsPlaying()
 			and GetLootSlotLink(slot) or nil
-		-- Test: marks made under the clip were reported visible but not seen; this build marks without it.
-		local state = MarkButton(itemButton, link)
-		--@debug@
-		-- Test: the top layer, to tell a mark drawn under something from a mark not drawn at all.
-		if marks[itemButton] then
-			marks[itemButton]:SetFrameStrata("TOOLTIP")
-		end
-		--@end-debug@
+		local state = MarkButton(itemButton, link, lootClip)
 		--@debug@
 		if link and itemButton:IsVisible() then
 			table.insert(lootItems, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
@@ -324,26 +316,6 @@ end
 -- A closing window fades out (Mainline/ScrollingFlatPanel.lua, PlayCloseAnimation), so its marks go when the fade starts.
 local function MarkLootWindow()
 	local open = LootFrame:IsVisible() and not LootFrame.HideAnim:IsPlaying()
-	--@debug@
-	-- Where each shown loot mark is, before this pass changes it: a mark made and shown has not been seen on screen.
-	for itemButton in pairs(lootButtons) do
-		local mark = marks[itemButton]
-		if mark and mark:IsShown() then
-			local parent = mark:GetParent()
-			local function Rect(frame)
-				local left, bottom, width, height = frame:GetRect()
-				return left and ("%.0f,%.0f,%.0fx%.0f"):format(left, bottom, width, height) or "none"
-			end
-			ns.toolkit:Trace(ns.module, "loot mark", "visible", mark:IsVisible(), "alpha", ("%.2f"):format(mark:GetEffectiveAlpha()),
-				"rect", Rect(mark), "button", Rect(itemButton), "parent", parent == holder and "holder" or Rect(parent),
-				"parent_visible", parent:IsVisible(), "strata", mark:GetFrameStrata(), "level", mark:GetFrameLevel(),
-				"atlas", tostring(mark.Icon:GetAtlas()), "scale", (("%.2f"):format(mark:GetEffectiveScale())),
-				"button_scale", (("%.2f"):format(itemButton:GetEffectiveScale())), "parent_strata", parent:GetFrameStrata(),
-				"parent_level", parent:GetFrameLevel(), "window_strata", LootFrame:GetFrameStrata(),
-				"window", Rect(LootFrame), "window_scale", (("%.2f"):format(LootFrame:GetEffectiveScale())))
-		end
-	end
-	--@end-debug@
 	Sweep(lootButtons, open)
 	if not open then
 		return
@@ -357,8 +329,7 @@ local function MarkLootWindow()
 	--@debug@
 	ns.toolkit:Time(ns.module, "loot marks", started)
 	ns.toolkit:Trace(ns.module, "loot window", "ms", ("%.1f"):format(debugprofilestop() - started),
-		"reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created, "items", (table.concat(lootItems, ",")),
-		"window_level", LootFrame:GetFrameLevel(), "clip_level", lootClip and lootClip:GetFrameLevel() or "none")
+		"reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created, "items", (table.concat(lootItems, ",")))
 	--@end-debug@
 end
 

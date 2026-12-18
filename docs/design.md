@@ -68,7 +68,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 | 6 | Quest rewards | quest giver and quest log | done |
 | 7 | Mail | inbox items, an open letter's items and the send tab's items | done |
 | 8 | Trade | both sides | waits for a group to test |
-| 9 | Auction house | browse results, an item's auctions, own auctions and bids, and the buy and sell item | in test |
+| 9 | Auction house | browse results, an item's auctions, own auctions and bids, and the buy and sell item | done |
 | 10 | Crafting | the selected recipe's product icon in the professions window first, then recipe row marks | later, careful |
 | 11 | Crafting orders | the customer orders window | later, careful |
 | 12 | Guild bank | | if Forever has one in use |

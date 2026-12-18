@@ -1,4 +1,4 @@
--- Marks on bag, bank, merchant, quest reward, loot and mail items: the wardrobe icon for a look to learn, and with the option a check for an owned look, in the
+-- Marks on bag, bank, merchant, quest reward, loot, mail and auction house items: the wardrobe icon for a look to learn, and with the option a check for an owned look, in the
 -- item's top-right corner (docs/design.md, "Marks").
 local _, ns = ...
 
@@ -52,12 +52,16 @@ local function Sweep(buttons, open)
 	end
 end
 
-local function Mark(itemButton, parent, corner)
+local function Mark(itemButton, parent, corner, atRowEnd)
 	local mark = marks[itemButton]
 	if not mark then
 		mark = CreateFrame("Frame", nil, parent or holder)
 		mark:SetSize(MARK_SIZE, MARK_SIZE)
-		mark:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", OVERHANG, OVERHANG)
+		if atRowEnd then
+			mark:SetPoint("RIGHT", itemButton, "RIGHT")
+		else
+			mark:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", OVERHANG, OVERHANG)
+		end
 		mark.Outline = {}
 		for index, shift in ipairs(OUTLINE) do
 			local shadow = mark:CreateTexture(nil, "OVERLAY", nil, 1)
@@ -76,13 +80,15 @@ local function Mark(itemButton, parent, corner)
 	return mark
 end
 
-local function MarkButton(itemButton, link, parent, corner)
+-- atRowEnd puts the mark at the right end of a list row's cell, for rows whose icon is as small as the mark
+-- (docs/design.md, "Marks").
+local function MarkButton(itemButton, link, parent, corner, atRowEnd)
 	local state = ns.db.enabled ~= false and itemButton:IsVisible() and ns.StateFor(link)
 	if not state or (OWNED[state] and not ns.db.ownedChecks) then
 		Hide(itemButton)
 		return state
 	end
-	local mark = Mark(itemButton, parent, corner)
+	local mark = Mark(itemButton, parent, corner, atRowEnd)
 	-- Blizzard scales bag frames down to fit the screen, and the mark's parent is not the bag.
 	mark:SetScale(itemButton:GetEffectiveScale() / mark:GetParent():GetEffectiveScale())
 	mark:SetFrameStrata(ABOVE_BAGS)
@@ -381,13 +387,83 @@ local function MarkMail()
 	--@end-debug@
 end
 
+-- The auction house loads on demand (Blizzard_AuctionHouseUI.toc). Its lists are scroll boxes of table rows, and each
+-- row's item name cell draws a 14 px icon (Shared/Blizzard_AuctionHouseTableBuilder.xml,
+-- AuctionHouseTableCellItemDisplayTemplate), so the mark goes at that cell's right end.
+local auctionLists, auctionDisplays = {}, {}
+local auctionCells = setmetatable({}, { __mode = "k" })
+-- Set for each list, so the row function is made once.
+local auctionClip
+
+-- Browse rows carry only an item key; the other lists' rows carry a link (C_AuctionHouse result infos).
+local function MarkAuctionRow(row)
+	local data = row.rowData
+	local link = data and (data.itemLink or (data.itemKey and data.itemKey.itemID)) or nil
+	for _, cell in ipairs(row.cells) do
+		-- The item name cell is the one with Blizzard's name truncation (AuctionHouseTableCellItemDisplayMixin).
+		if cell.HandleItemNameTruncation then
+			auctionCells[cell] = true
+			MarkButton(cell, link, auctionClip, nil, true)
+		end
+	end
+end
+
+local function MarkAuctionLists()
+	Sweep(auctionCells, true)
+	--@debug@
+	local started = debugprofilestop()
+	--@end-debug@
+	for _, list in ipairs(auctionLists) do
+		if list:IsVisible() then
+			auctionClip = ClipFor(list.ScrollBox.ScrollTarget)
+			list.ScrollBox:ForEachFrame(MarkAuctionRow)
+		end
+	end
+	--@debug@
+	ns.toolkit:Time(ns.module, "auction marks", started)
+	--@end-debug@
+end
+
+-- The large item buttons: the item to buy, the item to sell, and the selected own auction.
+local function MarkAuctionDisplay(display)
+	MarkButton(display.ItemButton, display:IsVisible() and display:GetItemLink() or nil)
+end
+
+local function MarkAuctionHouse()
+	MarkAuctionLists()
+	for _, display in ipairs(auctionDisplays) do
+		MarkAuctionDisplay(display)
+	end
+end
+
+local function InitAuctionHouse()
+	local frame = AuctionHouseFrame
+	auctionLists = { frame.BrowseResultsFrame.ItemList, frame.ItemBuyFrame.ItemList, frame.AuctionsFrame.AllAuctionsList,
+		frame.AuctionsFrame.BidsList, frame.AuctionsFrame.ItemList }
+	auctionDisplays = { frame.ItemBuyFrame.ItemDisplay, frame.ItemSellFrame.ItemDisplay, frame.AuctionsFrame.ItemDisplay }
+	-- A list draws through RefreshScrollFrame, and its scroll box tells of rows scrolled into view after it sets them up
+	-- (Shared/Blizzard_AuctionHouseItemList.lua; Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua).
+	for _, list in ipairs(auctionLists) do
+		hooksecurefunc(list, "RefreshScrollFrame", MarkAuctionLists)
+		list.ScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, MarkAuctionLists, auctionCells)
+		list:HookScript("OnHide", MarkAuctionLists)
+	end
+	-- Every item a display shows, including one whose data arrives later, goes through SetItemInternal
+	-- (Shared/Blizzard_AuctionHouseSharedTemplates.lua, AuctionHouseItemDisplayMixin).
+	for _, display in ipairs(auctionDisplays) do
+		hooksecurefunc(display, "SetItemInternal", MarkAuctionDisplay)
+		display:HookScript("OnShow", MarkAuctionDisplay)
+		display:HookScript("OnHide", MarkAuctionDisplay)
+	end
+end
+
 local function HideFrame(frame)
 	for _, itemButton in frame:EnumerateValidItems() do
 		Hide(itemButton)
 	end
 end
 
--- Every open bag, bank page, merchant page, quest reward, loot row and mail item again, and no mark left on a button that is gone.
+-- Every open bag, bank page, merchant page, quest reward, loot row, mail item and auction item again, and no mark left on a button that is gone.
 local function RefreshAll()
 	for itemButton in pairs(marks) do
 		if not (ns.db.enabled ~= false and itemButton:IsVisible()) then
@@ -408,6 +484,7 @@ local function RefreshAll()
 	MarkQuestRewards()
 	MarkLootWindow()
 	MarkMail()
+	MarkAuctionHouse()
 end
 ns.RefreshMarks = RefreshAll
 
@@ -460,6 +537,7 @@ function ns.InitMarks()
 		frame:HookScript("OnShow", MarkMail)
 		frame:HookScript("OnHide", MarkMail)
 	end
+	EventUtil.ContinueOnAddOnLoaded("Blizzard_AuctionHouseUI", InitAuctionHouse)
 	-- Blizzard scales the other open bags again on each open and close, so both redraw.
 	EventRegistry:RegisterCallback("ContainerFrame.OpenBag", Refresh, ns)
 	EventRegistry:RegisterCallback("ContainerFrame.CloseBag", function(_, frame)

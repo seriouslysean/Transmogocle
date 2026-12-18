@@ -59,13 +59,13 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 |---|---|---|---|
 | 1 | Bags | | done |
 | 2 | Bank | | done |
-| 3 | Loot window | mobs, containers, chests and other objects | in test |
+| 3 | Loot window | mobs, containers, chests and other objects | waits for a group to test |
 | 4 | Merchant and buyback | town vendors | done |
 | 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | waits for a group to test |
 | 6 | Quest rewards | quest giver and quest log | done |
 | 7 | Mail | inbox items, an open letter's items and the send tab's items | done |
 | 8 | Trade | both sides | waits for a group to test |
-| 9 | Auction house | browse results | |
+| 9 | Auction house | browse results, an item's auctions, own auctions and bids, and the buy and sell item | in test |
 | 10 | Crafting | the selected recipe's product icon in the professions window first, then recipe row marks | later, careful |
 | 11 | Crafting orders | the customer orders window | later, careful |
 | 12 | Guild bank | | if Forever has one in use |
@@ -78,6 +78,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 | Bank | `BankPanel` item buttons | post-hooks on `BankPanel` `GenerateItemSlotsForSelectedTab` and `RefreshBankPanel` mark the page; `BankPanelItemButtonMixin` `Refresh` marks one changed slot | `BankPanel` `OnHide`, and a sweep of released buttons on each page draw | `Mainline/BankFrameTemplates.lua` sets a button up before showing it, so the page hook does the first draw; `Camelot/BankFrame.lua` calls `Refresh` by table lookup |
 | Loot window | `LootFrame.ScrollBox` rows' `Item` buttons | `OnEvent` script hook for `LOOT_OPENED` and slot events; the scroll box's `OnDataRangeChanged` callback | `LootFrame` `HideAnim` `OnPlay` and `OnHide`; an auto-looted row's slide-out | `Mainline/LootFrame.lua` fills the scroll box before it shows the window, and hides a looted row in its `LOOT_SLOT_CLEARED` handler |
 | Mail | `MailItem1Button`-`MailItem7Button` (first item), `OpenMailFrame.OpenMailAttachments`, `SendMailFrame.SendMailAttachments` | post-hook on `InboxFrame` and `OpenMailFrame` `Update`, and on `SendMailFrame_Update`; each frame's `OnShow`, since a tab shows its frame without a draw | each of the three frames' `OnHide`, which closing the mailbox also fires | `Mainline/MailFrame.lua` redraws all three on `MAIL_INBOX_UPDATE` and `MAIL_SEND_INFO_UPDATE` |
+| Auction house | the item name cell of each row in Browse results, an item's auctions, own auctions and bids; the item display of buy, sell and own auction | each list's `RefreshScrollFrame` and its scroll box's `OnDataRangeChanged`; each display's `SetItemInternal` and `OnShow` | each list's and display's `OnHide` | `Shared/Blizzard_AuctionHouseItemList.lua`, `Shared/Blizzard_AuctionHouseSharedTemplates.lua`, loaded on demand |
 | Loot rolls, mouse and keyboard | `GroupLootFrame1` to `4`, `frame.IconFrame` | `HookScript("OnShow")`, link from `GetLootRollItemLink(frame.rollID)` | `HookScript("OnHide")` | `Mainline/GroupLootFrame.lua`, `GroupLootFrame.xml` |
 | Quest rewards | `QuestInfoRewardsFrame` and `MapQuestInfoRewardsFrame` `RewardButtons` | post-hooks on `QuestInfo_Display` and `QuestInfo_ShowRewards`, link from `GetQuestItemLink` or `GetQuestLogItemLink` | both frames' `OnHide`, sweep | `Mainline/QuestInfo.lua`, `Mainline/QuestFrame.lua` |
 | Merchant | `MerchantItem1` to `10`, buyback `MerchantItem1` to `12` and `MerchantBuyBackItem` | `MerchantFrame_UpdateMerchantInfo`, `MerchantFrame_UpdateBuybackInfo` | merchant `OnHide`, sweep | `Mainline/MerchantFrame.lua` |
@@ -85,6 +86,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 - The loot window's scroll box tells us of new rows through its own callback registry (`OnDataRangeChanged`), which fires after it sets the rows up (`Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua`). A registered callback is a clean read (`game.md`, B10).
 - A loot mark outside the ScrollBox's rect hides. A row whose slot type is `None` has no `Item` and gets no mark.
 - Buyback links come from `GetBuybackItemLink`.
+- An auction house row's 14 px icon is the mark's size, so its mark goes at the right end of the item name cell, as recipe rows do.
 - A list row that stands for one item and has no item icon (a profession recipe row) gets its mark at the row's right edge, the column Blizzard keeps for row status. It moves left of Blizzard's lock when one shows (`Blizzard_ProfessionsRecipeList.lua`, `ProfessionsRecipeListRecipeMixin:Init`).
 - Row marks read only the rows the scroll box has on screen, on Blizzard's own redraws, never a whole list and never every frame. Measure a long list's first open on the Deck before calling it done.
 - Mark Blizzard's windows only. A window another addon draws in place of Blizzard's gets no marks.

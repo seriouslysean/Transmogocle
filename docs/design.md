@@ -63,7 +63,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 | 4 | Merchant and buyback | town vendors | done |
 | 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | waits for a group to test |
 | 6 | Quest rewards | quest giver and quest log | done |
-| 7 | Mail | inbox items, an open letter's items and the send tab's items | in test |
+| 7 | Mail | inbox items, an open letter's items and the send tab's items | done |
 | 8 | Trade | both sides | waits for a group to test |
 | 9 | Auction house | browse results | |
 | 10 | Crafting | the selected recipe's product icon in the professions window first, then recipe row marks | later, careful |

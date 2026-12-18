@@ -24,6 +24,7 @@ local OUTLINE = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }
 local ABOVE_BAGS = "HIGH"
 -- Above the item button's own textures, cooldown and count.
 local OVERLAY_LEVELS = 5
+local CLIP_LEVELS = 10
 
 -- Our own frames, anchored over Blizzard's item buttons, under the holder or a clip frame of our own. A mark made with a Blizzard parent sets off smart
 -- navigation's refresh from addon code, which the game refuses (docs/design.md, "Frames").
@@ -214,6 +215,9 @@ local function ClipFor(frame)
 	end
 	clip:ClearAllPoints()
 	clip:SetAllPoints(area)
+	-- The loot window sits in HIGH and raises itself as it opens (Mainline/LootFrame.xml, toplevel), so a clip left at a
+	-- low level draws its marks under the rows. Above the rows and their item buttons, which sit a few levels over the frame.
+	clip:SetFrameLevel(frame:GetFrameLevel() + CLIP_LEVELS)
 	return clip
 end
 
@@ -326,7 +330,8 @@ local function MarkLootWindow()
 	--@debug@
 	ns.toolkit:Time(ns.module, "loot marks", started)
 	ns.toolkit:Trace(ns.module, "loot window", "ms", ("%.1f"):format(debugprofilestop() - started),
-		"reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created, "items", (table.concat(lootItems, ",")))
+		"reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created, "items", (table.concat(lootItems, ",")),
+		"window_level", LootFrame:GetFrameLevel(), "clip_level", lootClip and lootClip:GetFrameLevel() or "none")
 	--@end-debug@
 end
 

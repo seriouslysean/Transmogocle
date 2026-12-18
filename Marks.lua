@@ -59,10 +59,53 @@ local function Sweep(buttons, open)
 	end
 end
 
+-- Textures on the item button itself, as Blizzard draws its own item overlays (Blizzard_ItemButton, IconOverlay).
+-- They hide, clip and layer with the button. Only CreateFrame sets off smart navigation's refresh, not CreateTexture.
+local ON_BUTTON = {}
+local ButtonMark = {}
+ButtonMark.__index = ButtonMark
+
+function ButtonMark:Show()
+	self.Icon:Show()
+	for _, shadow in ipairs(self.Outline) do
+		shadow:Show()
+	end
+end
+
+function ButtonMark:Hide()
+	self.Icon:Hide()
+	for _, shadow in ipairs(self.Outline) do
+		shadow:Hide()
+	end
+end
+
+local function MarkOnButton(itemButton, size, overhang)
+	local mark = setmetatable({ onButton = true, Outline = {} }, ButtonMark)
+	mark.Icon = itemButton:CreateTexture(nil, "OVERLAY", nil, 7)
+	mark.Icon:SetSize(size, size)
+	mark.Icon:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", overhang, overhang)
+	for index, shift in ipairs(OUTLINE) do
+		local shadow = itemButton:CreateTexture(nil, "OVERLAY", nil, 6)
+		shadow:SetSize(size, size)
+		shadow:SetPoint("CENTER", mark.Icon, "CENTER", shift[1], shift[2])
+		shadow:SetVertexColor(0, 0, 0)
+		mark.Outline[index] = shadow
+	end
+	return mark
+end
+
 local function Mark(itemButton, parent, corner, small)
 	local mark = marks[itemButton]
 	if not mark then
 		local size, overhang = small and SMALL_MARK_SIZE or MARK_SIZE, small and SMALL_OVERHANG or OVERHANG
+		if parent == ON_BUTTON then
+			mark = MarkOnButton(itemButton, size, overhang)
+			marks[itemButton] = mark
+			--@debug@
+			ns.created = (ns.created or 0) + 1
+			--@end-debug@
+			return mark
+		end
 		mark = CreateFrame("Frame", nil, parent or holder)
 		mark:SetSize(size, size)
 		mark:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang)
@@ -92,10 +135,12 @@ local function MarkButton(itemButton, link, parent, corner, small)
 		return state
 	end
 	local mark = Mark(itemButton, parent, corner, small)
-	-- Blizzard scales bag frames down to fit the screen, and the mark's parent is not the bag.
-	mark:SetScale(itemButton:GetEffectiveScale() / mark:GetParent():GetEffectiveScale())
-	mark:SetFrameStrata(STRATA_ABOVE[itemButton:GetFrameStrata()])
-	mark:SetFrameLevel(itemButton:GetFrameLevel() + OVERLAY_LEVELS)
+	if not mark.onButton then
+		-- Blizzard scales bag frames down to fit the screen, and the mark's parent is not the bag.
+		mark:SetScale(itemButton:GetEffectiveScale() / mark:GetParent():GetEffectiveScale())
+		mark:SetFrameStrata(STRATA_ABOVE[itemButton:GetFrameStrata()])
+		mark:SetFrameLevel(itemButton:GetFrameLevel() + OVERLAY_LEVELS)
+	end
 	-- A redraw mostly finds the same state, so the five atlas sets run only on a change.
 	if mark.state ~= state then
 		mark.state = state
@@ -285,11 +330,9 @@ local function MarkQuestRewards()
 	--@end-debug@
 end
 
--- The loot window's rows come and go from a scroll box (Mainline/LootFrame.lua), which clips them like quest rewards.
+-- The loot window's rows come and go from a scroll box (Mainline/LootFrame.lua). Their marks are drawn on the button.
 local lootButtons = setmetatable({}, { __mode = "k" })
 
--- Set for each pass, so the row function is made once.
-local lootClip
 --@debug@
 local lootItems = {}
 --@end-debug@
@@ -302,7 +345,7 @@ local function MarkLootRow(row)
 		-- An auto-looted row slides away before it hides (LootFrameMixin:OnEvent, LOOT_SLOT_CLEARED).
 		local link = GetLootSlotType(slot) == Enum.LootSlotType.Item and not row.SlideOutRightAnim:IsPlaying()
 			and GetLootSlotLink(slot) or nil
-		local state = MarkButton(itemButton, link, lootClip)
+		local state = MarkButton(itemButton, link, ON_BUTTON)
 		--@debug@
 		if link and itemButton:IsVisible() then
 			table.insert(lootItems, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
@@ -324,7 +367,6 @@ local function MarkLootWindow()
 	local started, reads, created = debugprofilestop(), ns.reads or 0, ns.created or 0
 	wipe(lootItems)
 	--@end-debug@
-	lootClip = ClipFor(LootFrame.ScrollBox.ScrollTarget)
 	LootFrame.ScrollBox:ForEachFrame(MarkLootRow)
 	--@debug@
 	ns.toolkit:Time(ns.module, "loot marks", started)

@@ -51,12 +51,8 @@ function ns.StateFor(link)
 	end
 	--@debug@
 	ns.reads = (ns.reads or 0) + 1
-	local started = debugprofilestop()
 	--@end-debug@
 	state = ReadState(source)
-	--@debug@
-	ns.readMs = (ns.readMs or 0) + debugprofilestop() - started
-	--@end-debug@
 	if state ~= nil then
 		stateOf[source] = state
 	end

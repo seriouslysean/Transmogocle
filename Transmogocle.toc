@@ -8,6 +8,9 @@
 ## X-Website: https://github.com/seriouslysean/Transmogocle
 ## SavedVariables: TransmogocleDB
 ## IconTexture: Interface\Icons\INV_Misc_Gear_01
+## AddonCompartmentFunc: JigBoltgripToolkit_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: JigBoltgripToolkit_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: JigBoltgripToolkit_OnAddonCompartmentLeave
 
 Libs\LibStub\LibStub.lua
 Libs\AceLocale-3.0\AceLocale-3.0.lua

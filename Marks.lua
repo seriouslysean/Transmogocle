@@ -10,6 +10,10 @@ local ATLAS = {
 -- Owned looks are marked only with the option on.
 local OWNED = { [ns.STATE.HAVE] = true, [ns.STATE.OTHER_ITEM] = true }
 local MARK_SIZE = 14
+-- An auction row's icon is 14 px (Shared/Blizzard_AuctionHouseTableBuilder.xml, AuctionHouseTableCellItemDisplayTemplate),
+-- so its mark is scaled to sit on the icon's corner as a bag mark sits on a 37 px button.
+local SMALL_MARK_SIZE = 9
+local SMALL_OVERHANG = 1
 -- Hangs over the button's corner, as Blizzard's check on an item icon does.
 local OVERHANG = 2
 -- Four black copies one unit off each diagonal make the outline.
@@ -52,20 +56,17 @@ local function Sweep(buttons, open)
 	end
 end
 
-local function Mark(itemButton, parent, corner, atRowEnd)
+local function Mark(itemButton, parent, corner, small)
 	local mark = marks[itemButton]
 	if not mark then
+		local size, overhang = small and SMALL_MARK_SIZE or MARK_SIZE, small and SMALL_OVERHANG or OVERHANG
 		mark = CreateFrame("Frame", nil, parent or holder)
-		mark:SetSize(MARK_SIZE, MARK_SIZE)
-		if atRowEnd then
-			mark:SetPoint("RIGHT", itemButton, "RIGHT")
-		else
-			mark:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", OVERHANG, OVERHANG)
-		end
+		mark:SetSize(size, size)
+		mark:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang)
 		mark.Outline = {}
 		for index, shift in ipairs(OUTLINE) do
 			local shadow = mark:CreateTexture(nil, "OVERLAY", nil, 1)
-			shadow:SetSize(MARK_SIZE, MARK_SIZE)
+			shadow:SetSize(size, size)
 			shadow:SetPoint("CENTER", shift[1], shift[2])
 			shadow:SetVertexColor(0, 0, 0)
 			mark.Outline[index] = shadow
@@ -80,15 +81,14 @@ local function Mark(itemButton, parent, corner, atRowEnd)
 	return mark
 end
 
--- atRowEnd puts the mark at the right end of a list row's cell, for rows whose icon is as small as the mark
--- (docs/design.md, "Marks").
-local function MarkButton(itemButton, link, parent, corner, atRowEnd)
+-- small marks a list row's 14 px icon (docs/design.md, "Marks").
+local function MarkButton(itemButton, link, parent, corner, small)
 	local state = ns.db.enabled ~= false and itemButton:IsVisible() and ns.StateFor(link)
 	if not state or (OWNED[state] and not ns.db.ownedChecks) then
 		Hide(itemButton)
 		return state
 	end
-	local mark = Mark(itemButton, parent, corner, atRowEnd)
+	local mark = Mark(itemButton, parent, corner, small)
 	-- Blizzard scales bag frames down to fit the screen, and the mark's parent is not the bag.
 	mark:SetScale(itemButton:GetEffectiveScale() / mark:GetParent():GetEffectiveScale())
 	mark:SetFrameStrata(ABOVE_BAGS)
@@ -371,8 +371,7 @@ local function MarkMail()
 end
 
 -- The auction house loads on demand (Blizzard_AuctionHouseUI.toc). Its lists are scroll boxes of table rows, and each
--- row's item name cell draws a 14 px icon (Shared/Blizzard_AuctionHouseTableBuilder.xml,
--- AuctionHouseTableCellItemDisplayTemplate), so the mark goes at that cell's right end.
+-- row's item name cell draws a 14 px icon, which gets a small mark.
 local auctionLists, auctionDisplays = {}, {}
 local auctionCells = setmetatable({}, { __mode = "k" })
 -- Set for each list, so the row function is made once.
@@ -386,7 +385,7 @@ local function MarkAuctionRow(row)
 		-- The item name cell is the one with Blizzard's name truncation (AuctionHouseTableCellItemDisplayMixin).
 		if cell.HandleItemNameTruncation then
 			auctionCells[cell] = true
-			MarkButton(cell, link, auctionClip, nil, true)
+			MarkButton(cell, link, auctionClip, cell.Icon, true)
 		end
 	end
 end

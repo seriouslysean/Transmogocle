@@ -303,7 +303,8 @@ local function MarkLootRow(row)
 		-- An auto-looted row slides away before it hides (LootFrameMixin:OnEvent, LOOT_SLOT_CLEARED).
 		local link = GetLootSlotType(slot) == Enum.LootSlotType.Item and not row.SlideOutRightAnim:IsPlaying()
 			and GetLootSlotLink(slot) or nil
-		local state = MarkButton(itemButton, link, lootClip)
+		-- Test: marks made under the clip were reported visible but not seen; this build marks without it.
+		local state = MarkButton(itemButton, link)
 		--@debug@
 		if link and itemButton:IsVisible() then
 			table.insert(lootItems, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
@@ -330,7 +331,9 @@ local function MarkLootWindow()
 			ns.toolkit:Trace(ns.module, "loot mark", "visible", mark:IsVisible(), "alpha", ("%.2f"):format(mark:GetEffectiveAlpha()),
 				"rect", Rect(mark), "button", Rect(itemButton), "parent", parent == holder and "holder" or Rect(parent),
 				"parent_visible", parent:IsVisible(), "strata", mark:GetFrameStrata(), "level", mark:GetFrameLevel(),
-				"atlas", tostring(mark.Icon:GetAtlas()), "scale", (("%.2f"):format(mark:GetEffectiveScale())))
+				"atlas", tostring(mark.Icon:GetAtlas()), "scale", (("%.2f"):format(mark:GetEffectiveScale())),
+				"button_scale", (("%.2f"):format(itemButton:GetEffectiveScale())), "parent_strata", parent:GetFrameStrata(),
+				"parent_level", parent:GetFrameLevel(), "window_strata", (LootFrame:GetFrameStrata()))
 		end
 	end
 	--@end-debug@

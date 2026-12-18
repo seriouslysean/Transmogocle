@@ -22,10 +22,12 @@ local function SourceID(link)
 end
 
 local function ReadState(source)
-	local info = C_TransmogCollection.GetAppearanceInfoBySource(source)
-	if info and info.sourceIsCollected then
+	-- The appearance call can give nothing for a source the player has (a sold sword, read at login), so ask directly.
+	if C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance(source) then
 		return ns.STATE.HAVE
-	elseif info and info.appearanceIsCollected then
+	end
+	local info = C_TransmogCollection.GetAppearanceInfoBySource(source)
+	if info and info.appearanceIsCollected then
 		return ns.STATE.OTHER_ITEM
 	end
 	-- Nothing from the call means uncollected (Blizzard_FrameXMLUtil/CollectionsUtil.lua, GetPreferredSourceID).

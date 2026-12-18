@@ -306,6 +306,12 @@ local function MarkLootRow(row)
 		-- Test: marks made under the clip were reported visible but not seen; this build marks without it.
 		local state = MarkButton(itemButton, link)
 		--@debug@
+		-- Test: the top layer, to tell a mark drawn under something from a mark not drawn at all.
+		if marks[itemButton] then
+			marks[itemButton]:SetFrameStrata("TOOLTIP")
+		end
+		--@end-debug@
+		--@debug@
 		if link and itemButton:IsVisible() then
 			table.insert(lootItems, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
 		end
@@ -333,7 +339,8 @@ local function MarkLootWindow()
 				"parent_visible", parent:IsVisible(), "strata", mark:GetFrameStrata(), "level", mark:GetFrameLevel(),
 				"atlas", tostring(mark.Icon:GetAtlas()), "scale", (("%.2f"):format(mark:GetEffectiveScale())),
 				"button_scale", (("%.2f"):format(itemButton:GetEffectiveScale())), "parent_strata", parent:GetFrameStrata(),
-				"parent_level", parent:GetFrameLevel(), "window_strata", (LootFrame:GetFrameStrata()))
+				"parent_level", parent:GetFrameLevel(), "window_strata", LootFrame:GetFrameStrata(),
+				"window", Rect(LootFrame), "window_scale", (("%.2f"):format(LootFrame:GetEffectiveScale())))
 		end
 	end
 	--@end-debug@

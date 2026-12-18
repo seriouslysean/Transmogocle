@@ -7,10 +7,6 @@ ns.STATE = { HAVE = "have", OTHER_ITEM = "other_item", LEARNABLE = "learnable" }
 local sourceOf = {}
 -- itemModifiedAppearanceID to its state, false for no mark.
 local stateOf = {}
---@debug@
--- Sources already traced this session, so a redraw writes no line again.
-local traced = {}
---@end-debug@
 
 local function SourceID(link)
 	local source = sourceOf[link]
@@ -28,18 +24,15 @@ end
 local function ReadState(source)
 	local info = C_TransmogCollection.GetAppearanceInfoBySource(source)
 	if info and info.sourceIsCollected then
-		return ns.STATE.HAVE, info
+		return ns.STATE.HAVE
 	elseif info and info.appearanceIsCollected then
-		return ns.STATE.OTHER_ITEM, info
+		return ns.STATE.OTHER_ITEM
 	end
 	-- Nothing from the call means uncollected (Blizzard_FrameXMLUtil/CollectionsUtil.lua, GetPreferredSourceID).
-	-- Any character learns any look on Forever, by selling or disenchanting what it can't wear, so canCollect, which
-	-- answers for equipping, does not decide (docs/design.md, "States").
-	local hasData, canCollect = C_TransmogCollection.PlayerCanCollectSource(source)
-	if not hasData then
-		return nil, info
-	end
-	return ns.STATE.LEARNABLE, info, canCollect
+	-- Any character learns any look on Forever, by selling or disenchanting what it can't wear, so its canCollect,
+	-- which answers for equipping, does not decide; only hasItemData counts (docs/design.md, "States").
+	local hasData = C_TransmogCollection.PlayerCanCollectSource(source)
+	return hasData and ns.STATE.LEARNABLE or nil
 end
 
 -- The mark for an item link: a ns.STATE value, false for none, nil while the game is still loading its data.
@@ -59,27 +52,13 @@ function ns.StateFor(link)
 	ns.reads = (ns.reads or 0) + 1
 	local started = debugprofilestop()
 	--@end-debug@
-	local info, canCollect
-	state, info, canCollect = ReadState(source)
+	state = ReadState(source)
 	--@debug@
 	ns.readMs = (ns.readMs or 0) + debugprofilestop() - started
 	--@end-debug@
 	if state ~= nil then
 		stateOf[source] = state
 	end
-	--@debug@
-	if not traced[source] then
-		traced[source] = true
-		ns.toolkit:Trace(ns.module, "appearance read", "item_id", C_Item.GetItemInfoInstant(link), "source_id", source,
-			"state", state, "has_info", info and true or false,
-			"source_collected", info and info.sourceIsCollected,
-			"source_permanent", info and info.sourceIsCollectedPermanent,
-			"source_conditional", info and info.sourceIsCollectedConditional,
-			"appearance_collected", info and info.appearanceIsCollected,
-			"any_valid", info and info.isAnySourceValidForPlayer,
-			"can_display", info and info.canDisplayOnPlayer, "can_collect", canCollect)
-	end
-	--@end-debug@
 	return state
 end
 

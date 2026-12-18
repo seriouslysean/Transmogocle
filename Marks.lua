@@ -78,9 +78,13 @@ local function MarkButton(itemButton, link, parent, corner)
 	mark:SetScale(itemButton:GetEffectiveScale() / mark:GetParent():GetEffectiveScale())
 	mark:SetFrameStrata(ABOVE_BAGS)
 	mark:SetFrameLevel(itemButton:GetFrameLevel() + OVERLAY_LEVELS)
-	mark.Icon:SetAtlas(ATLAS[state])
-	for _, shadow in ipairs(mark.Outline) do
-		shadow:SetAtlas(ATLAS[state])
+	-- A redraw mostly finds the same state, and five atlas sets per mark were most of a bag pass.
+	if mark.state ~= state then
+		mark.state = state
+		mark.Icon:SetAtlas(ATLAS[state])
+		for _, shadow in ipairs(mark.Outline) do
+			shadow:SetAtlas(ATLAS[state])
+		end
 	end
 	mark:Show()
 	return state
@@ -127,27 +131,12 @@ local function MarkBankPage()
 			Hide(itemButton)
 		end
 	end
-	--@debug@
-	local items, visible, shown = {}, 0, 0
-	--@end-debug@
 	for itemButton in BankPanel:EnumerateValidItems() do
 		MarkBankButton(itemButton)
 		--@debug@
 		buttons = buttons + 1
-		if itemButton:IsVisible() then visible = visible + 1 end
-		if marks[itemButton] and marks[itemButton]:IsShown() then shown = shown + 1 end
-		local link = C_Container.GetContainerItemLink(itemButton:GetBankTabID(), itemButton:GetContainerSlotID())
-		if link then
-			table.insert(items, C_Item.GetItemInfoInstant(link) .. ":" .. tostring(ns.StateFor(link)))
-		end
 		--@end-debug@
 	end
-	--@debug@
-	if buttons > 0 then
-		ns.toolkit:Trace(ns.module, "bank page", "buttons", buttons, "visible", visible, "shown", shown,
-			"panel_visible", BankPanel:IsVisible(), "items", (table.concat(items, ",")))
-	end
-	--@end-debug@
 	--@debug@
 	ns.toolkit:Time(ns.module, "bank marks", started)
 	local ms = debugprofilestop() - started
@@ -177,8 +166,7 @@ local function MarkMerchantPage()
 		return
 	end
 	--@debug@
-	local started, reads, created = debugprofilestop(), ns.reads or 0, ns.created or 0
-	local items = {}
+	local started = debugprofilestop()
 	--@end-debug@
 	local buyback = MerchantFrame.selectedTab ~= 1
 	for i, itemButton in ipairs(merchantButtons) do
@@ -188,19 +176,12 @@ local function MarkMerchantPage()
 		elseif i <= MERCHANT_ITEMS_PER_PAGE then
 			link = GetMerchantItemLink((MerchantFrame.page - 1) * MERCHANT_ITEMS_PER_PAGE + i)
 		end
-		local state = MarkButton(itemButton, link)
-		--@debug@
-		if link and itemButton:IsVisible() then
-			table.insert(items, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
-		end
-		--@end-debug@
+		MarkButton(itemButton, link)
 	end
 	-- The newest sale, shown beside the merchant's own page.
 	MarkButton(MerchantBuyBackItemItemButton, not buyback and GetBuybackItemLink(GetNumBuybackItems()) or nil)
 	--@debug@
 	ns.toolkit:Time(ns.module, "merchant marks", started)
-	ns.toolkit:Trace(ns.module, "merchant page", "ms", ("%.1f"):format(debugprofilestop() - started), "buyback", buyback,
-		"reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created, "items", (table.concat(items, ",")))
 	--@end-debug@
 end
 
@@ -288,8 +269,7 @@ local function MarkQuestRewards()
 		return
 	end
 	--@debug@
-	local started, reads, created = debugprofilestop(), ns.reads or 0, ns.created or 0
-	local items = {}
+	local started = debugprofilestop()
 	--@end-debug@
 	local clip = ClipFor(rewardsFrame)
 	if not clip then
@@ -306,18 +286,10 @@ local function MarkQuestRewards()
 			end
 		end
 		-- A reward button is its icon and its name plate side by side (Mainline/QuestInfo.xml, LargeItemButtonTemplate).
-		local state = MarkButton(itemButton, link, clip, itemButton.Icon)
-		--@debug@
-		if link and itemButton:IsVisible() then
-			table.insert(items, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
-		end
-		--@end-debug@
+		MarkButton(itemButton, link, clip, itemButton.Icon)
 	end
 	--@debug@
 	ns.toolkit:Time(ns.module, "quest marks", started)
-	ns.toolkit:Trace(ns.module, "quest rewards", "ms", ("%.1f"):format(debugprofilestop() - started),
-		"quest_log", QuestInfoFrame.questLog and true or false, "reads", (ns.reads or 0) - reads,
-		"created", (ns.created or 0) - created, "items", (table.concat(items, ",")))
 	--@end-debug@
 end
 

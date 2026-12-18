@@ -60,10 +60,10 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 | 2 | Bank | | done |
 | 3 | Loot window | mobs, containers, chests and other objects | in test |
 | 4 | Merchant and buyback | town vendors | done |
-| 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | |
+| 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | waits for a group to test |
 | 6 | Quest rewards | quest giver and quest log | done |
-| 7 | Mail | inbox items and an open letter's items | |
-| 8 | Trade | both sides | |
+| 7 | Mail | inbox items and an open letter's items | next after the loot window |
+| 8 | Trade | both sides | waits for a group to test |
 | 9 | Auction house | browse results | |
 | 10 | Crafting | the selected recipe's product icon in the professions window first, then recipe row marks | later, careful |
 | 11 | Crafting orders | the customer orders window | later, careful |

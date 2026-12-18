@@ -12,7 +12,7 @@ Transmogocle marks an item's icon with whether the current character has its app
 
 Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/TransmogItemsDocumentation.lua`).
 
-1. `C_TransmogCollection.GetItemInfo(itemLink)` gives `itemAppearanceID` and `itemModifiedAppearanceID`. No ID means the item has no appearance, so no mark.
+1. `C_TransmogCollection.GetItemInfo(itemLink)`, or an item ID where Blizzard gives no link, gives `itemAppearanceID` and `itemModifiedAppearanceID`. No ID means the item has no appearance, so no mark.
 2. `C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance(itemModifiedAppearanceID)` says whether this item's look is had.
 3. `C_TransmogCollection.GetAppearanceInfoBySource(itemModifiedAppearanceID)` gives `appearanceIsCollected`, for the look had from another item. It may return nothing (`MayReturnNothing`), even for a look that is had.
 4. `C_TransmogCollection.PlayerCanCollectSource(itemModifiedAppearanceID)` gives `hasItemData`.
@@ -76,14 +76,13 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 |---|---|---|---|---|
 | Bags | `ContainerFrame1` to `ContainerFrame7`, `ContainerFrameCombinedBags` | each frame's `UpdateItems` | `ContainerFrame.CloseBag` | `Mainline/ContainerFrame.lua`, `game.md`, "Bags" |
 | Bank | `BankPanel` item buttons | post-hooks on `BankPanel` `GenerateItemSlotsForSelectedTab` and `RefreshBankPanel` mark the page; `BankPanelItemButtonMixin` `Refresh` marks one changed slot | `BankPanel` `OnHide`, and a sweep of released buttons on each page draw | `Mainline/BankFrameTemplates.lua` sets a button up before showing it, so the page hook does the first draw; `Camelot/BankFrame.lua` calls `Refresh` by table lookup |
-| Loot window | `LootFrame.ScrollBox` rows' `Item` buttons | post-hook on `LootFrame` `Open`; `OnEvent` script hook for slot events; the scroll box's `OnDataRangeChanged` callback | `LootFrame` `HideAnim` `OnPlay` and `OnHide`; an auto-looted row's slide-out | `Mainline/LootFrame.lua` fills the scroll box before it shows the window, and hides a looted row in its `LOOT_SLOT_CLEARED` handler |
-| Mail | `MailItem1Button`-`MailItem7Button` (first item), `OpenMailFrame.OpenMailAttachments`, `SendMailFrame.SendMailAttachments` | post-hook on `InboxFrame` and `OpenMailFrame` `Update`, and on `SendMailFrame_Update` | `OnHide` of `MailFrame`, `InboxFrame`, `OpenMailFrame` and `SendMailFrame` | `Mainline/MailFrame.lua` redraws all three on `MAIL_INBOX_UPDATE` and `MAIL_SEND_INFO_UPDATE` |
-| Loot | `LootFrame.ScrollBox` rows, `frame.Item` | `LOOT_OPENED`, `LOOT_SLOT_CLEARED`, through `ScrollBox:ForEachFrame` | `LOOT_CLOSED`, sweep | `Mainline/LootFrame.lua` |
+| Loot window | `LootFrame.ScrollBox` rows' `Item` buttons | `OnEvent` script hook for `LOOT_OPENED` and slot events; the scroll box's `OnDataRangeChanged` callback | `LootFrame` `HideAnim` `OnPlay` and `OnHide`; an auto-looted row's slide-out | `Mainline/LootFrame.lua` fills the scroll box before it shows the window, and hides a looted row in its `LOOT_SLOT_CLEARED` handler |
+| Mail | `MailItem1Button`-`MailItem7Button` (first item), `OpenMailFrame.OpenMailAttachments`, `SendMailFrame.SendMailAttachments` | post-hook on `InboxFrame` and `OpenMailFrame` `Update`, and on `SendMailFrame_Update`; each frame's `OnShow`, since a tab shows its frame without a draw | each of the three frames' `OnHide`, which closing the mailbox also fires | `Mainline/MailFrame.lua` redraws all three on `MAIL_INBOX_UPDATE` and `MAIL_SEND_INFO_UPDATE` |
 | Loot rolls, mouse and keyboard | `GroupLootFrame1` to `4`, `frame.IconFrame` | `HookScript("OnShow")`, link from `GetLootRollItemLink(frame.rollID)` | `HookScript("OnHide")` | `Mainline/GroupLootFrame.lua`, `GroupLootFrame.xml` |
 | Quest rewards | `QuestInfoRewardsFrame` and `MapQuestInfoRewardsFrame` `RewardButtons` | post-hooks on `QuestInfo_Display` and `QuestInfo_ShowRewards`, link from `GetQuestItemLink` or `GetQuestLogItemLink` | both frames' `OnHide`, sweep | `Mainline/QuestInfo.lua`, `Mainline/QuestFrame.lua` |
 | Merchant | `MerchantItem1` to `10`, buyback `MerchantItem1` to `12` and `MerchantBuyBackItem` | `MerchantFrame_UpdateMerchantInfo`, `MerchantFrame_UpdateBuybackInfo` | merchant `OnHide`, sweep | `Mainline/MerchantFrame.lua` |
 
-- The loot window marks from events, not `ScrollUtil.AddInitializedFrameCallback`. That call stores our function in the ScrollBox's callback table (`Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua`), and the rules forbid writing into Blizzard's lists.
+- The loot window's scroll box tells us of new rows through its own callback registry (`OnDataRangeChanged`), which fires after it sets the rows up (`Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua`). A registered callback is a clean read (`game.md`, B10).
 - A loot mark outside the ScrollBox's rect hides. A row whose slot type is `None` has no `Item` and gets no mark.
 - Buyback links come from `GetBuybackItemLink`.
 - A list row that stands for one item and has no item icon (a profession recipe row) gets its mark at the row's right edge, the column Blizzard keeps for row status. It moves left of Blizzard's lock when one shows (`Blizzard_ProfessionsRecipeList.lua`, `ProfessionsRecipeListRecipeMixin:Init`).
@@ -91,7 +90,6 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 - Mark Blizzard's windows only. A window another addon draws in place of Blizzard's gets no marks.
 - Quest reward marks sit in our own clipping frame over the scroll frame that holds the rewards. A reward scrolled out of view loses its mark with it.
 - Under the Gamepad UI the roll frames hide (`GroupLootContainer_InitGamepad`). Rolls show instead in `GamepadGroupLootRollFrame`, a ScrollBox list toggled by `ToggleLootRollFrame` (`Mainline/GroupLootFrame.lua`). Its rows are a second roll surface, built after the first five work on the Deck.
-- Mail, auction house and trade come after these work on the Deck.
 
 ## Updates
 

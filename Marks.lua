@@ -43,6 +43,15 @@ local function Hide(itemButton)
 	end
 end
 
+-- Hides the marks of buttons that are gone, or of every button once their window closes.
+local function Sweep(buttons, open)
+	for itemButton in pairs(buttons) do
+		if not (open and itemButton:IsVisible()) then
+			Hide(itemButton)
+		end
+	end
+end
+
 local function Mark(itemButton, parent, corner)
 	local mark = marks[itemButton]
 	if not mark then
@@ -78,7 +87,7 @@ local function MarkButton(itemButton, link, parent, corner)
 	mark:SetScale(itemButton:GetEffectiveScale() / mark:GetParent():GetEffectiveScale())
 	mark:SetFrameStrata(ABOVE_BAGS)
 	mark:SetFrameLevel(itemButton:GetFrameLevel() + OVERLAY_LEVELS)
-	-- A redraw mostly finds the same state, and five atlas sets per mark were most of a bag pass.
+	-- A redraw mostly finds the same state, so the five atlas sets run only on a change.
 	if mark.state ~= state then
 		mark.state = state
 		mark.Icon:SetAtlas(ATLAS[state])
@@ -126,11 +135,7 @@ local function MarkBankPage()
 	--@debug@
 	local started, reads, created, buttons, readMs = debugprofilestop(), ns.reads or 0, ns.created or 0, 0, ns.readMs or 0
 	--@end-debug@
-	for itemButton in pairs(bankButtons) do
-		if not itemButton:IsVisible() then
-			Hide(itemButton)
-		end
-	end
+	Sweep(bankButtons, true)
 	for itemButton in BankPanel:EnumerateValidItems() do
 		MarkBankButton(itemButton)
 		--@debug@
@@ -210,8 +215,7 @@ end
 -- The clip covers the nearest area above the frame that clips what it holds.
 local function ClipFor(frame)
 	local clip = ClipOf(frame)
-	-- Blizzard moves one rewards frame between the quest giver's panels and the quest log (Mainline/QuestInfo.lua, QuestInfo_Display).
-	-- It shows the frame before it moves it into place (QuestInfo_Display), so for a moment no area holds it.
+	-- A frame can show before it is placed in a clipping area, as quest rewards do (Mainline/QuestInfo.lua, QuestInfo_Display).
 	local area = frame:GetParent()
 	while area and not (area:IsObjectType("ScrollFrame") or area:DoesClipChildren()) do
 		area = area:GetParent()
@@ -259,11 +263,7 @@ end
 -- Every quest panel draws its rewards through QuestInfo_Display, and an item's data arriving redraws them through
 -- QuestInfo_ShowRewards (Mainline/QuestFrame.lua). A link is read as Blizzard's own click does (QuestInfoRewardItemMixin:OnClick).
 local function MarkQuestRewards()
-	for itemButton in pairs(questButtons) do
-		if not itemButton:IsVisible() then
-			Hide(itemButton)
-		end
-	end
+	Sweep(questButtons, true)
 	local rewardsFrame = QuestInfoFrame.rewardsFrame
 	if not rewardsFrame:IsVisible() then
 		return
@@ -296,47 +296,54 @@ end
 -- The loot window's rows come and go from a scroll box (Mainline/LootFrame.lua), which clips them like quest rewards.
 local lootButtons = setmetatable({}, { __mode = "k" })
 
--- Blizzard redraws the window on open and on each slot event, and its scroll box hands out rows as they scroll into view.
+-- Set for each pass, so the row function is made once.
+local lootClip
+--@debug@
+local lootItems = {}
+--@end-debug@
+
+local function MarkLootRow(row)
+	local itemButton = row.Item
+	if itemButton then
+		lootButtons[itemButton] = true
+		local slot = row:GetSlotIndex()
+		-- An auto-looted row slides away before it hides (LootFrameMixin:OnEvent, LOOT_SLOT_CLEARED).
+		local link = GetLootSlotType(slot) == Enum.LootSlotType.Item and not row.SlideOutRightAnim:IsPlaying()
+			and GetLootSlotLink(slot) or nil
+		local state = MarkButton(itemButton, link, lootClip)
+		--@debug@
+		if link and itemButton:IsVisible() then
+			table.insert(lootItems, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
+		end
+		--@end-debug@
+	end
+end
+
+-- Blizzard opens and redraws the window from its own OnEvent (LootFrameMixin:OnEvent, LOOT_OPENED and slot events),
+-- and its scroll box hands out rows as they scroll into view.
 -- A closing window fades out (Mainline/ScrollingFlatPanel.lua, PlayCloseAnimation), so its marks go when the fade starts.
 local function MarkLootWindow()
 	local open = LootFrame:IsVisible() and not LootFrame.HideAnim:IsPlaying()
-	for itemButton in pairs(lootButtons) do
-		if not (open and itemButton:IsVisible()) then
-			Hide(itemButton)
-		end
-	end
+	Sweep(lootButtons, open)
 	if not open then
 		return
 	end
 	--@debug@
 	local started, reads, created = debugprofilestop(), ns.reads or 0, ns.created or 0
-	local items = {}
+	wipe(lootItems)
 	--@end-debug@
-	local clip = ClipFor(LootFrame.ScrollBox.ScrollTarget)
-	LootFrame.ScrollBox:ForEachFrame(function(row)
-		local itemButton = row.Item
-		if itemButton then
-			lootButtons[itemButton] = true
-			local slot = row:GetSlotIndex()
-			-- An auto-looted row slides away before it hides (LootFrameMixin:OnEvent, LOOT_SLOT_CLEARED).
-			local link = GetLootSlotType(slot) == Enum.LootSlotType.Item and not row.SlideOutRightAnim:IsPlaying()
-				and GetLootSlotLink(slot) or nil
-			local state = MarkButton(itemButton, link, clip)
-			--@debug@
-			if link and itemButton:IsVisible() then
-				table.insert(items, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
-			end
-			--@end-debug@
-		end
-	end)
+	lootClip = ClipFor(LootFrame.ScrollBox.ScrollTarget)
+	LootFrame.ScrollBox:ForEachFrame(MarkLootRow)
 	--@debug@
 	ns.toolkit:Time(ns.module, "loot marks", started)
 	ns.toolkit:Trace(ns.module, "loot window", "ms", ("%.1f"):format(debugprofilestop() - started),
-		"reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created, "items", (table.concat(items, ",")))
+		"reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created, "items", (table.concat(lootItems, ",")))
 	--@end-debug@
 end
 
 -- The mail frames' buttons are fixed and named (Mainline/MailFrame.xml). An inbox row shows its first item's icon.
+-- GetInboxHeaderInfo's firstItemLink (Mainline/MailFrame.lua, InboxMixin:Update).
+local FIRST_ITEM_LINK = 15
 local inboxButtons, openMailButtons, sendMailButtons = {}, {}, {}
 
 -- One pass over the inbox page, the open letter and the send tab: a few dozen buttons, read from cached states.
@@ -355,10 +362,10 @@ local function MarkMail()
 	--@debug@
 	local started = debugprofilestop()
 	--@end-debug@
-	local inbox = InboxFrame:IsVisible()
+	local inbox, letters = InboxFrame:IsVisible(), GetInboxNumItems()
 	for i, itemButton in ipairs(inboxButtons) do
 		local index = (InboxFrame.pageNum - 1) * INBOXITEMS_TO_DISPLAY + i
-		MarkButton(itemButton, inbox and index <= GetInboxNumItems() and select(15, GetInboxHeaderInfo(index)) or nil)
+		MarkButton(itemButton, inbox and index <= letters and select(FIRST_ITEM_LINK, GetInboxHeaderInfo(index)) or nil)
 	end
 	local letter = OpenMailFrame:IsVisible() and InboxFrame.openMailID
 	for i, itemButton in ipairs(openMailButtons) do
@@ -439,17 +446,18 @@ function ns.InitMarks()
 	hooksecurefunc("QuestInfo_ShowAlphaDependentText", ShowQuestMarks)
 	hooksecurefunc("QuestInfo_FadeInAlphaDependentText", FadeInQuestMarks)
 	QuestFrameRewardPanel:HookScript("OnShow", FadeInRewardPanelMarks)
-	hooksecurefunc(LootFrame, "Open", MarkLootWindow)
 	LootFrame:HookScript("OnEvent", MarkLootWindow)
 	LootFrame:HookScript("OnHide", MarkLootWindow)
 	LootFrame.HideAnim:HookScript("OnPlay", MarkLootWindow)
 	LootFrame.ScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, MarkLootWindow, lootButtons)
 	-- Each inbox page, letter and send draw, including the redraws on MAIL_INBOX_UPDATE and MAIL_SEND_INFO_UPDATE
-	-- (Mainline/MailFrame.lua, MailMixin:OnEvent), and every frame that closes or swaps with a tab.
+	-- (Mainline/MailFrame.lua, MailMixin:OnEvent). A tab shows its frame without a draw, and the send tab draws while
+	-- still hidden (MailFrameTab_OnClick), so each frame also marks as it shows. Closing the mailbox hides the frames in it.
 	hooksecurefunc(InboxFrame, "Update", MarkMail)
 	hooksecurefunc(OpenMailFrame, "Update", MarkMail)
 	hooksecurefunc("SendMailFrame_Update", MarkMail)
-	for _, frame in ipairs({ MailFrame, InboxFrame, OpenMailFrame, SendMailFrame }) do
+	for _, frame in ipairs({ InboxFrame, OpenMailFrame, SendMailFrame }) do
+		frame:HookScript("OnShow", MarkMail)
 		frame:HookScript("OnHide", MarkMail)
 	end
 	-- Blizzard scales the other open bags again on each open and close, so both redraw.

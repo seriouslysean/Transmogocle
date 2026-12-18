@@ -5,7 +5,7 @@ ns.STATE = { HAVE = "have", OTHER_ITEM = "other_item", LEARNABLE = "learnable" }
 
 -- Item link to itemModifiedAppearanceID, false for an item with no appearance.
 local sourceOf = {}
--- itemModifiedAppearanceID to its state, false for no mark.
+-- itemModifiedAppearanceID to its state.
 local stateOf = {}
 
 local function SourceID(link)
@@ -30,7 +30,6 @@ local function ReadState(source)
 	if info and info.appearanceIsCollected then
 		return ns.STATE.OTHER_ITEM
 	end
-	-- Nothing from the call means uncollected (Blizzard_FrameXMLUtil/CollectionsUtil.lua, GetPreferredSourceID).
 	-- Any character learns any look on Forever, by selling or disenchanting what it can't wear, so its canCollect,
 	-- which answers for equipping, does not decide; only hasItemData counts (docs/design.md, "States").
 	local hasData = C_TransmogCollection.PlayerCanCollectSource(source)

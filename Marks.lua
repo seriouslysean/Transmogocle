@@ -153,7 +153,7 @@ local function MarkFrame(frame)
 	local started = debugprofilestop()
 	--@end-debug@
 	for _, itemButton in frame:EnumerateValidItems() do
-		MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID()))
+		MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID()), ON_BUTTON)
 	end
 	--@debug@
 	ns.toolkit:Time(ns.module, "bag marks", started)
@@ -471,12 +471,6 @@ local function InitAuctionHouse()
 	end
 end
 
-local function HideFrame(frame)
-	for _, itemButton in frame:EnumerateValidItems() do
-		Hide(itemButton)
-	end
-end
-
 -- Every open bag, bank page, merchant page, quest reward, loot row, mail item and auction item again, and no mark left on a button that is gone.
 local function RefreshAll()
 	Sweep(marks, ns.db.enabled ~= false)
@@ -546,12 +540,6 @@ function ns.InitMarks()
 		frame:HookScript("OnHide", MarkMail)
 	end
 	EventUtil.ContinueOnAddOnLoaded("Blizzard_AuctionHouseUI", InitAuctionHouse)
-	-- Blizzard scales the other open bags again on each open and close, so both redraw.
-	EventRegistry:RegisterCallback("ContainerFrame.OpenBag", Refresh, ns)
-	EventRegistry:RegisterCallback("ContainerFrame.CloseBag", function(_, frame)
-		HideFrame(frame)
-		Refresh()
-	end, ns)
 	ns.toolkit:EventFrame(ns.module, {
 		TRANSMOG_COLLECTION_SOURCE_ADDED = CollectionChanged,
 		TRANSMOG_COLLECTION_SOURCE_REMOVED = CollectionChanged,

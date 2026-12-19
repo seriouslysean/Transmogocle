@@ -59,7 +59,7 @@ local function Sweep(buttons, open)
 	end
 end
 
--- In test on the loot window: textures the item button draws itself, Blizzard's form for an item overlay
+-- Textures the item button draws itself, Blizzard's form for an item overlay
 -- (Blizzard_ItemButton, IconOverlay). Smart navigation hooks CreateFrame only (SmartNavigation.lua:260).
 local ON_BUTTON = {}
 local ButtonMark = {}
@@ -326,8 +326,6 @@ local function MarkQuestRewards()
 end
 
 -- The loot window's rows come and go from a scroll box (Mainline/LootFrame.lua).
-local lootButtons = setmetatable({}, { __mode = "k" })
-
 --@debug@
 local lootItems = {}
 --@end-debug@
@@ -335,11 +333,8 @@ local lootItems = {}
 local function MarkLootRow(row)
 	local itemButton = row.Item
 	if itemButton then
-		lootButtons[itemButton] = true
 		local slot = row:GetSlotIndex()
-		-- An auto-looted row slides away before it hides (LootFrameMixin:OnEvent, LOOT_SLOT_CLEARED).
-		local link = GetLootSlotType(slot) == Enum.LootSlotType.Item and not row.SlideOutRightAnim:IsPlaying()
-			and GetLootSlotLink(slot) or nil
+		local link = GetLootSlotType(slot) == Enum.LootSlotType.Item and GetLootSlotLink(slot) or nil
 		local state = MarkButton(itemButton, link, ON_BUTTON)
 		--@debug@
 		if link and itemButton:IsVisible() then
@@ -351,11 +346,8 @@ end
 
 -- Blizzard opens and redraws the window from its own OnEvent (LootFrameMixin:OnEvent, LOOT_OPENED and slot events),
 -- and its scroll box hands out rows as they scroll into view.
--- A closing window fades out (Mainline/ScrollingFlatPanel.lua, PlayCloseAnimation), so its marks go when the fade starts.
 local function MarkLootWindow()
-	local open = LootFrame:IsVisible() and not LootFrame.HideAnim:IsPlaying()
-	Sweep(lootButtons, open)
-	if not open then
+	if not LootFrame:IsVisible() then
 		return
 	end
 	--@debug@
@@ -542,9 +534,7 @@ function ns.InitMarks()
 	hooksecurefunc("QuestInfo_FadeInAlphaDependentText", FadeInQuestMarks)
 	QuestFrameRewardPanel:HookScript("OnShow", FadeInRewardPanelMarks)
 	LootFrame:HookScript("OnEvent", MarkLootWindow)
-	LootFrame:HookScript("OnHide", MarkLootWindow)
-	LootFrame.HideAnim:HookScript("OnPlay", MarkLootWindow)
-	LootFrame.ScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, MarkLootWindow, lootButtons)
+	LootFrame.ScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, MarkLootWindow, ns)
 	-- Each inbox page, letter and send draw, including the redraws on MAIL_INBOX_UPDATE and MAIL_SEND_INFO_UPDATE
 	-- (Mainline/MailFrame.lua, MailMixin:OnEvent). A tab shows its frame without a draw, and the send tab draws while
 	-- still hidden (MailFrameTab_OnClick), so each frame also marks as it shows. Closing the mailbox hides the frames in it.

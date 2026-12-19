@@ -52,9 +52,9 @@ Decision 0037's form, as Omniadjustor's marks do it (`Omniadjustor/Marks.lua`).
 - A mark the game calls visible but nobody sees: test one build at `TOOLTIP` strata first. Drawn under something shows there. Not drawn at all does not.
 - Give a mark no mouse script, so smart navigation never treats it as a button (`Blizzard_GamepadSmartNavigation/Utility.lua`, `SmartNavigation_CanFocusFrame`).
 - A mark does not hide with its button, because its parent is ours. Each surface names its hide trigger below. A sweep hides any mark whose button is not `IsVisible`, as Omniadjustor does.
-- In test on the loot window: the mark as five textures the item button itself draws, Blizzard's form for an item overlay (`Blizzard_ItemButton`, `IconOverlay`). They hide, clip and layer with the button. Smart navigation hooks `CreateFrame` only (`SmartNavigation.lua:260`), not `CreateTexture`.
-  - Question: no "Interface action failed" with the Gamepad UI, a mark made in combat included, and the window's popups draw over the mark.
-  - On a pass, each surface moves to it one at a time, and the strata rule, clips and sweeps it no longer needs go.
+- On the loot window: the mark as five textures the item button itself draws, Blizzard's form for an item overlay (`Blizzard_ItemButton`, `IconOverlay`). They hide, clip and layer with the button. Smart navigation hooks `CreateFrame` only (`SmartNavigation.lua:260`), not `CreateTexture`.
+  - Deck, 2026-12-18, build 227fe36: marks made and seen in the loot window, d-pad moves through its rows, no blocked action. A mark first made in combat is not tested yet.
+  - Each surface moves to it one at a time, and the strata rule, clips and sweeps it no longer needs go.
 - The pool stays in Transmogocle until it works on the Deck. The kit then takes the shared part in one pull request, with Omniadjustor moving to it (games-wow-kit, 2026-12-16).
 
 ## Surfaces
@@ -65,7 +65,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 |---|---|---|---|
 | 1 | Bags | | done |
 | 2 | Bank | | done |
-| 3 | Loot window | mobs, containers, chests and other objects | in test |
+| 3 | Loot window | mobs, containers, chests and other objects | done |
 | 4 | Merchant and buyback | town vendors | done |
 | 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | waits for a group to test |
 | 6 | Quest rewards | quest giver and quest log | done |
@@ -82,7 +82,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 |---|---|---|---|---|
 | Bags | `ContainerFrame1` to `ContainerFrame7`, `ContainerFrameCombinedBags` | each frame's `UpdateItems` | `ContainerFrame.CloseBag` | `Mainline/ContainerFrame.lua`, `game.md`, "Bags" |
 | Bank | `BankPanel` item buttons | post-hooks on `BankPanel` `GenerateItemSlotsForSelectedTab` and `RefreshBankPanel` mark the page; `BankPanelItemButtonMixin` `Refresh` marks one changed slot | `BankPanel` `OnHide`, and a sweep of released buttons on each page draw | `Mainline/BankFrameTemplates.lua` sets a button up before showing it, so the page hook does the first draw; `Camelot/BankFrame.lua` calls `Refresh` by table lookup |
-| Loot window | `LootFrame.ScrollBox` rows' `Item` buttons | `OnEvent` script hook for `LOOT_OPENED` and slot events; the scroll box's `OnDataRangeChanged` callback | `LootFrame` `HideAnim` `OnPlay` and `OnHide`; an auto-looted row's slide-out | `Mainline/LootFrame.lua` fills the scroll box before it shows the window, and hides a looted row in its `LOOT_SLOT_CLEARED` handler |
+| Loot window | `LootFrame.ScrollBox` rows' `Item` buttons | `OnEvent` script hook for `LOOT_OPENED` and slot events; the scroll box's `OnDataRangeChanged` callback | none, the mark is drawn on the button | `Mainline/LootFrame.lua` fills the scroll box before it shows the window, and hides a looted row in its `LOOT_SLOT_CLEARED` handler |
 | Mail | `MailItem1Button`-`MailItem7Button` (first item), `OpenMailFrame.OpenMailAttachments`, `SendMailFrame.SendMailAttachments` | post-hook on `InboxFrame` and `OpenMailFrame` `Update`, and on `SendMailFrame_Update`; each frame's `OnShow`, since a tab shows its frame without a draw | each of the three frames' `OnHide`, which closing the mailbox also fires | `Mainline/MailFrame.lua` redraws all three on `MAIL_INBOX_UPDATE` and `MAIL_SEND_INFO_UPDATE` |
 | Auction house | the item name cell of each row in Browse results, an item's auctions, own auctions and bids; the item display of buy, sell and own auction | each list's `RefreshScrollFrame` and its scroll box's `OnDataRangeChanged`; each display's `SetItemInternal` and `OnShow` | each list's and display's `OnHide` | `Shared/Blizzard_AuctionHouseItemList.lua`, `Shared/Blizzard_AuctionHouseSharedTemplates.lua`, loaded on demand |
 | Loot rolls, mouse and keyboard | `GroupLootFrame1` to `4`, `frame.IconFrame` | `HookScript("OnShow")`, link from `GetLootRollItemLink(frame.rollID)` | `HookScript("OnHide")` | `Mainline/GroupLootFrame.lua`, `GroupLootFrame.xml` |
@@ -117,4 +117,4 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 - Blizzard draws an item overlay as a texture in the button's own `OVERLAY` layer. Transmogocle draws its own frame over the button, on `UIParent`, one strata above the button's.
   - Reason: a frame made with a Blizzard parent sets off smart navigation's refresh, which the game refuses from addon code ("Frames").
   - Cost: a mark shows through a window of its own strata dragged over the item.
-  - Return: the on-button test on the loot window ("Frames"). Approval is pending that test.
+  - Return: marks drawn on the button, done on the loot window ("Frames"). The other surfaces move one at a time.

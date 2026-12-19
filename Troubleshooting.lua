@@ -1,8 +1,9 @@
 local _, ns = ...
 
 --@debug@
--- The toolkit's working-build log. Mark timings and loot window passes are traced, with blocked actions and
+-- The toolkit's working-build log. Mark timings, slow bag passes and loot window passes are traced, with blocked actions and
 -- error lines from the game beside them. A tester build keeps only the lines in testerKeep.
+-- question bag marks slow: is a bag pass over 4 ms the first open's mark creation, the reads, or the button count?
 ns.module.testerKeep = {}
 
 function ns.module.state()

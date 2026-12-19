@@ -52,6 +52,9 @@ Decision 0037's form, as Omniadjustor's marks do it (`Omniadjustor/Marks.lua`).
 - A mark the game calls visible but nobody sees: test one build at `TOOLTIP` strata first. Drawn under something shows there. Not drawn at all does not.
 - Give a mark no mouse script, so smart navigation never treats it as a button (`Blizzard_GamepadSmartNavigation/Utility.lua`, `SmartNavigation_CanFocusFrame`).
 - A mark does not hide with its button, because its parent is ours. Each surface names its hide trigger below. A sweep hides any mark whose button is not `IsVisible`, as Omniadjustor does.
+- In test on the loot window: the mark as five textures the item button itself draws, Blizzard's form for an item overlay (`Blizzard_ItemButton`, `IconOverlay`). They hide, clip and layer with the button. Smart navigation hooks `CreateFrame` only (`SmartNavigation.lua:260`), not `CreateTexture`.
+  - Question: no "Interface action failed" with the Gamepad UI, a mark made in combat included, and the window's popups draw over the mark.
+  - On a pass, each surface moves to it one at a time, and the strata rule, clips and sweeps it no longer needs go.
 - The pool stays in Transmogocle until it works on the Deck. The kit then takes the shared part in one pull request, with Omniadjustor moving to it (games-wow-kit, 2026-12-16).
 
 ## Surfaces
@@ -87,9 +90,9 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 | Merchant | `MerchantItem1` to `10`, buyback `MerchantItem1` to `12` and `MerchantBuyBackItem` | `MerchantFrame_UpdateMerchantInfo`, `MerchantFrame_UpdateBuybackInfo` | merchant `OnHide`, sweep | `Mainline/MerchantFrame.lua` |
 
 - The loot window's scroll box tells us of new rows through its own callback registry (`OnDataRangeChanged`), which fires after it sets the rows up (`Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua`). A registered callback is a clean read (`game.md`, B10).
-- A loot mark outside the ScrollBox's rect hides. A row whose slot type is `None` has no `Item` and gets no mark.
+- A loot mark is drawn on the row's item button, so it hides, slides and fades with the row (in test, "Frames"). A row whose slot type is `None` has no `Item` and gets no mark.
 - Buyback links come from `GetBuybackItemLink`.
-- An auction house row's 14 px icon gets the same mark at 9 px on its top-right corner, overhang 1.
+- An auction house row's 14 px icon gets the same mark at 9 px on its top-right corner, overhang 1. Chosen on the Mac over a mark at the row's end (2026-12-18, build 1275c05, captures WoWScrnShot_121826_144210 and 144220).
 - A list row that stands for one item and has no item icon (a profession recipe row) gets its mark at the row's right edge, the column Blizzard keeps for row status. It moves left of Blizzard's lock when one shows (`Blizzard_ProfessionsRecipeList.lua`, `ProfessionsRecipeListRecipeMixin:Init`).
 - Row marks read only the rows the scroll box has on screen, on Blizzard's own redraws, never a whole list and never every frame. Measure a long list's first open on the Deck before calling it done.
 - Mark Blizzard's windows only. A window another addon draws in place of Blizzard's gets no marks.
@@ -111,4 +114,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 
 ## Departs from Blizzard
 
-- None.
+- Blizzard draws an item overlay as a texture in the button's own `OVERLAY` layer. Transmogocle draws its own frame over the button, on `UIParent`, one strata above the button's.
+  - Reason: a frame made with a Blizzard parent sets off smart navigation's refresh, which the game refuses from addon code ("Frames").
+  - Cost: a mark shows through a window of its own strata dragged over the item.
+  - Return: the on-button test on the loot window ("Frames"). Approval is pending that test.

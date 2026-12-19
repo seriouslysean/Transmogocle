@@ -11,7 +11,7 @@ local ATLAS = {
 local OWNED = { [ns.STATE.HAVE] = true, [ns.STATE.OTHER_ITEM] = true }
 local MARK_SIZE = 14
 -- An auction row's icon is 14 px (Shared/Blizzard_AuctionHouseTableBuilder.xml, AuctionHouseTableCellItemDisplayTemplate),
--- so its mark is scaled to sit on the icon's corner as a bag mark sits on a 37 px button.
+-- so its mark is smaller, picked on the Mac (docs/design.md, "Hooks found so far").
 local SMALL_MARK_SIZE = 9
 local SMALL_OVERHANG = 1
 -- Hangs over the button's corner, as Blizzard's check on an item icon does.
@@ -28,7 +28,7 @@ local STRATA_ABOVE = {
 -- Above the item button's own textures, cooldown and count.
 local OVERLAY_LEVELS = 5
 
--- Our own frames, anchored over Blizzard's item buttons, under the holder or a clip frame of our own. A mark made with a Blizzard parent sets off smart
+-- Our own frames, anchored over Blizzard's item buttons, under the holder or a clip frame of our own. A frame made with a Blizzard parent sets off smart
 -- navigation's refresh from addon code, which the game refuses (docs/design.md, "Frames").
 local holder = CreateFrame("Frame", nil, UIParent)
 
@@ -59,8 +59,8 @@ local function Sweep(buttons, open)
 	end
 end
 
--- Textures on the item button itself, as Blizzard draws its own item overlays (Blizzard_ItemButton, IconOverlay).
--- They hide, clip and layer with the button. Only CreateFrame sets off smart navigation's refresh, not CreateTexture.
+-- In test on the loot window: textures the item button draws itself, Blizzard's form for an item overlay
+-- (Blizzard_ItemButton, IconOverlay). Smart navigation hooks CreateFrame only (SmartNavigation.lua:260).
 local ON_BUTTON = {}
 local ButtonMark = {}
 ButtonMark.__index = ButtonMark
@@ -79,46 +79,41 @@ function ButtonMark:Hide()
 	end
 end
 
-local function MarkOnButton(itemButton, size, overhang)
+local function NewButtonMark(itemButton, size, overhang)
 	local mark = setmetatable({ onButton = true, Outline = {} }, ButtonMark)
 	mark.Icon = itemButton:CreateTexture(nil, "OVERLAY", nil, 7)
-	mark.Icon:SetSize(size, size)
 	mark.Icon:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", overhang, overhang)
-	for index, shift in ipairs(OUTLINE) do
-		local shadow = itemButton:CreateTexture(nil, "OVERLAY", nil, 6)
-		shadow:SetSize(size, size)
-		shadow:SetPoint("CENTER", mark.Icon, "CENTER", shift[1], shift[2])
-		shadow:SetVertexColor(0, 0, 0)
-		mark.Outline[index] = shadow
-	end
-	return mark
+	mark.Icon:SetSize(size, size)
+	return mark, itemButton, 6
+end
+
+local function NewFrameMark(itemButton, parent, corner, size, overhang)
+	local mark = CreateFrame("Frame", nil, parent or holder)
+	mark:SetSize(size, size)
+	mark:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang)
+	mark.Outline = {}
+	mark.Icon = mark:CreateTexture(nil, "OVERLAY", nil, 3)
+	mark.Icon:SetAllPoints()
+	return mark, mark, 1
 end
 
 local function Mark(itemButton, parent, corner, small)
 	local mark = marks[itemButton]
 	if not mark then
 		local size, overhang = small and SMALL_MARK_SIZE or MARK_SIZE, small and SMALL_OVERHANG or OVERHANG
+		local drawer, outlineLevel
 		if parent == ON_BUTTON then
-			mark = MarkOnButton(itemButton, size, overhang)
-			marks[itemButton] = mark
-			--@debug@
-			ns.created = (ns.created or 0) + 1
-			--@end-debug@
-			return mark
+			mark, drawer, outlineLevel = NewButtonMark(itemButton, size, overhang)
+		else
+			mark, drawer, outlineLevel = NewFrameMark(itemButton, parent, corner, size, overhang)
 		end
-		mark = CreateFrame("Frame", nil, parent or holder)
-		mark:SetSize(size, size)
-		mark:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang)
-		mark.Outline = {}
 		for index, shift in ipairs(OUTLINE) do
-			local shadow = mark:CreateTexture(nil, "OVERLAY", nil, 1)
+			local shadow = drawer:CreateTexture(nil, "OVERLAY", nil, outlineLevel)
 			shadow:SetSize(size, size)
-			shadow:SetPoint("CENTER", shift[1], shift[2])
+			shadow:SetPoint("CENTER", mark.Icon, "CENTER", shift[1], shift[2])
 			shadow:SetVertexColor(0, 0, 0)
 			mark.Outline[index] = shadow
 		end
-		mark.Icon = mark:CreateTexture(nil, "OVERLAY", nil, 3)
-		mark.Icon:SetAllPoints()
 		marks[itemButton] = mark
 		--@debug@
 		ns.created = (ns.created or 0) + 1
@@ -127,7 +122,7 @@ local function Mark(itemButton, parent, corner, small)
 	return mark
 end
 
--- small marks a list row's 14 px icon (docs/design.md, "Marks").
+-- small marks a list row's 14 px icon (docs/design.md, "Hooks found so far").
 local function MarkButton(itemButton, link, parent, corner, small)
 	local state = ns.db.enabled ~= false and itemButton:IsVisible() and ns.StateFor(link)
 	if not state or (OWNED[state] and not ns.db.ownedChecks) then
@@ -227,7 +222,7 @@ local function MarkMerchantPage()
 	--@end-debug@
 end
 
--- Quest rewards and loot rows sit in areas that clip them. Our own frame over that area clips their marks the same way.
+-- Quest rewards and auction rows sit in areas that clip them. Our own frame over that area clips their marks the same way.
 local clips = setmetatable({}, { __mode = "k" })
 local questButtons = setmetatable({}, { __mode = "k" })
 
@@ -330,7 +325,7 @@ local function MarkQuestRewards()
 	--@end-debug@
 end
 
--- The loot window's rows come and go from a scroll box (Mainline/LootFrame.lua). Their marks are drawn on the button.
+-- The loot window's rows come and go from a scroll box (Mainline/LootFrame.lua).
 local lootButtons = setmetatable({}, { __mode = "k" })
 
 --@debug@
@@ -492,11 +487,7 @@ end
 
 -- Every open bag, bank page, merchant page, quest reward, loot row, mail item and auction item again, and no mark left on a button that is gone.
 local function RefreshAll()
-	for itemButton in pairs(marks) do
-		if not (ns.db.enabled ~= false and itemButton:IsVisible()) then
-			Hide(itemButton)
-		end
-	end
+	Sweep(marks, ns.db.enabled ~= false)
 	for _, frame in ipairs(bagFrames) do
 		if frame:IsShown() then
 			MarkFrame(frame)

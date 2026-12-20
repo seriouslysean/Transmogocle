@@ -4,7 +4,7 @@ local _, ns = ...
 
 local ATLAS = {
 	[ns.STATE.HAVE] = "common-icon-checkmark",
-	[ns.STATE.OTHER_ITEM] = "event-scheduler-yellow-timeline-dot-light", -- test: a dot beside the check and the wardrobe icon
+	[ns.STATE.OTHER_ITEM] = "questlog-icon-checkmark-yellow", -- test: the quest log check beside the green check
 	[ns.STATE.LEARNABLE] = "lootroll-icon-transmog",
 }
 -- Owned looks are marked only with the option on.

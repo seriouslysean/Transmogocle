@@ -4,7 +4,7 @@ local _, ns = ...
 
 local ATLAS = {
 	[ns.STATE.HAVE] = "common-icon-checkmark",
-	[ns.STATE.OTHER_ITEM] = "activities-icon-checkmark-small-yellow",
+	[ns.STATE.OTHER_ITEM] = "QuestLog-icon-shrink", -- test: the quest log header's minus
 	[ns.STATE.LEARNABLE] = "lootroll-icon-transmog",
 }
 -- Owned looks are marked only with the option on.
@@ -517,7 +517,7 @@ local CANDIDATES = {
 	"transmog-icon-tick-small", "transmog-icon-favorite", "transmog-icon-hidden-small", "common-icon-minus",
 	"common-icon-plus", "common-button-list-minus", "Char-Stat-Minus", "common-icon-chatlink", "common-icon-visual",
 	"common-dropdown-icon-radialtick-yellow", "event-scheduler-yellow-timeline-dot-light", "communities-ring-gold",
-	"category-icon-ring",
+	"category-icon-ring", "QuestLog-icon-shrink", "QuestLog-icon-Expand", "ui-questtrackerbutton-secondary-collapse",
 }
 local function TraceCandidates()
 	for _, atlas in ipairs(CANDIDATES) do

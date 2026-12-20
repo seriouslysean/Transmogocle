@@ -18,7 +18,7 @@
 
 > The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!
 >
-> <Story>
+> Three times I walked right past the same mace! Not my fault, there was smashing to do. Then a fancy adventurer struts by the bank wearing it, going on about mogging. Remembering every bit of gear I come across? Pfft, no thanks! A hollowed-out spare gear and a lens later, it shows me what I'm missing. More time for crushing!
 
 ## Features
 

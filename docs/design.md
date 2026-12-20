@@ -97,6 +97,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 - A loot mark is drawn on the row's item button, so it hides, slides and fades with the row (in test, "Frames"). A row whose slot type is `None` has no `Item` and gets no mark.
 - Buyback links come from `GetBuybackItemLink`.
 - An auction house row's 14 px icon gets the same mark at 9 px on its top-right corner, overhang 1. Chosen on the Mac over a mark at the row's end (2026-12-18, build 1275c05, captures WoWScrnShot_121826_144210 and 144220).
+- A recipe item (plans, patterns) gets no mark. Its product is marked in the professions window, as a player may not have the profession.
 - A list row that stands for one item and has no item icon (a profession recipe row) gets its mark at the row's right edge, the column Blizzard keeps for row status. It moves left of Blizzard's lock when one shows (`Blizzard_ProfessionsRecipeList.lua`, `ProfessionsRecipeListRecipeMixin:Init`).
 - Row marks read only the rows the scroll box has on screen, on Blizzard's own redraws, never a whole list and never every frame. Measure a long list's first open on the Deck before calling it done.
 - Mark Blizzard's windows only. A window another addon draws in place of Blizzard's gets no marks.

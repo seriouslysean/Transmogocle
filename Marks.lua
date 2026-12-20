@@ -1,5 +1,6 @@
--- Marks on bag, bank, merchant, quest reward, loot, roll, mail and auction house items, in the item's top-right corner: the wardrobe icon
--- for a look to learn, the eye for a look known from another item and the tick for an owned look, as "Mark Appearances" picks (docs/design.md, "Marks").
+-- Marks on bag, bank, merchant, quest reward, loot, roll, mail and auction house items and on product icons in the professions window.
+-- In the item's top-right corner, the wardrobe icon for a look to learn, the eye for a look known from another item
+-- and the tick for an owned look, as "Mark Appearances" picks (docs/design.md, "Marks").
 local _, ns = ...
 
 local ATLAS = {
@@ -531,7 +532,22 @@ local function InitAuctionHouse()
 	end
 end
 
--- Every open bag, bank page, merchant page, quest reward, loot row, roll, mail item and auction item again, and no mark left on a button that is gone.
+-- Recipes and crafter orders share one product icon setup (Blizzard_Professions.lua).
+local outputLinks = setmetatable({}, { __mode = "k" })
+
+local function MarkOutputIcon(outputIcon, _, _, _, itemIDOrLink)
+	if Off() then return end
+	local link = type(itemIDOrLink) == "number" and "item:" .. itemIDOrLink or itemIDOrLink
+	outputLinks[outputIcon] = link
+	MarkButton(outputIcon, link, ON_BUTTON)
+end
+
+local function InitProfessions()
+	local Professions = _G.Professions
+	hooksecurefunc(Professions, "SetupOutputIconCommon", MarkOutputIcon)
+end
+
+-- Every visible item again, and no mark left on a button that is gone.
 local function RefreshAll()
 	waitingForData = false
 	Sweep(marks, ns.db.enabled ~= false)
@@ -551,6 +567,11 @@ local function RefreshAll()
 	MarkRolls()
 	MarkMail()
 	MarkAuctionHouse()
+	for outputIcon, link in pairs(outputLinks) do
+		if outputIcon:IsVisible() and not Off() then
+			MarkButton(outputIcon, link, ON_BUTTON)
+		end
+	end
 end
 ns.RefreshMarks = RefreshAll
 
@@ -605,6 +626,7 @@ function ns.InitMarks()
 		frame:HookScript("OnHide", MarkMail)
 	end
 	EventUtil.ContinueOnAddOnLoaded("Blizzard_AuctionHouseUI", InitAuctionHouse)
+	EventUtil.ContinueOnAddOnLoaded("Blizzard_ProfessionsTemplates", InitProfessions)
 	ns.toolkit:EventFrame(ns.module, {
 		TRANSMOG_COLLECTION_SOURCE_ADDED = CollectionChanged,
 		TRANSMOG_COLLECTION_SOURCE_REMOVED = CollectionChanged,

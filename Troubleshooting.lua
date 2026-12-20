@@ -4,6 +4,8 @@ local _, ns = ...
 -- The toolkit's working-build log. Mark timings, slow bag passes and loot window passes are traced, with blocked actions and
 -- error lines from the game beside them. A tester build keeps only the lines in testerKeep.
 -- question bag marks slow: is a bag pass over 4 ms the first open's mark creation, the reads, or the button count?
+-- question rolls: which roll items get which state, on the mouse frames and the gamepad list?
+-- question layer probe: which strata draws above the mouse roll frames and the loot history window? Remove once answered.
 ns.module.testerKeep = {}
 
 function ns.module.state()

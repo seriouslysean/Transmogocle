@@ -158,18 +158,83 @@ local function MarkButton(itemButton, link, parent, corner, small)
 	return state
 end
 
+--@debug@
+-- Mark candidates for the alt-look shape, and the icon tester: with ICON_TESTER on, every bag item that has a look
+-- shows the next candidate this client has, kept to its own shape in the 14 px corner, and the log names each one.
+local ICON_TESTER = true
+local CANDIDATES = {
+	"common-icon-checkmark", "activities-icon-checkmark-small-yellow", "activities-icon-checkmark-small",
+	"questlog-icon-checkmark-yellow", "questlog-icon-ticksquare", "lootroll-icon-checkmark", "lootroll-icon-transmog",
+	"auctionhouse-icon-checkmark", "groupfinder-icon-greencheckmark", "common-dropdown-icon-checkmark-yellow",
+	"transmog-icon-tick-small", "transmog-icon-favorite", "transmog-icon-hidden-small", "common-icon-minus",
+	"common-icon-plus", "common-button-list-minus", "Char-Stat-Minus", "common-icon-chatlink", "common-icon-visual",
+	"common-dropdown-icon-radialtick-yellow", "event-scheduler-yellow-timeline-dot-light", "communities-ring-gold",
+	"category-icon-ring", "QuestLog-icon-shrink", "QuestLog-icon-Expand", "ui-questtrackerbutton-secondary-collapse",
+	"common-search-magnifyingglass", "common-icon-search", "glues-characterSelect-icon-search",
+}
+local function TraceCandidates()
+	for _, atlas in ipairs(CANDIDATES) do
+		local info = C_Texture.GetAtlasInfo(atlas)
+		ns.toolkit:Trace(ns.module, "atlas", "name", atlas, "w", info and info.width or "missing", "h", info and info.height or "-")
+	end
+end
+local testerLog = ""
+
+local function TesterMark(itemButton, link, index)
+	local available = {}
+	for _, atlas in ipairs(CANDIDATES) do
+		if C_Texture.GetAtlasInfo(atlas) then
+			available[#available + 1] = atlas
+		end
+	end
+	local atlas = available[(index - 1) % #available + 1]
+	local info = C_Texture.GetAtlasInfo(atlas)
+	local scale = MARK_SIZE / math.max(info.width, info.height)
+	local width, height = info.width * scale, info.height * scale
+	local mark = Mark(itemButton, ON_BUTTON)
+	mark.state = "tester"
+	mark.Icon:SetAtlas(atlas)
+	mark.Icon:SetSize(width, height)
+	mark.Icon:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", OVERHANG - (MARK_SIZE - width) / 2, OVERHANG - (MARK_SIZE - height) / 2)
+	for _, shadow in ipairs(mark.Outline) do
+		shadow:SetAtlas(atlas)
+		shadow:SetSize(width, height)
+	end
+	mark:Show()
+	return ("%d %s %s"):format(index, (C_Item.GetItemNameByID(link) or link), atlas)
+end
+--@end-debug@
+
 local function MarkFrame(frame)
 	--@debug@
 	local started, reads, created, buttons = debugprofilestop(), ns.reads or 0, ns.created or 0, 0
 	--@end-debug@
+	--@debug@
+	local tested, shown = 0, {}
+	--@end-debug@
 	for _, itemButton in frame:EnumerateValidItems() do
-		MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID()), ON_BUTTON)
+		local link = C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID())
+		--@debug@
+		if ICON_TESTER and itemButton:IsVisible() and ns.StateFor(link) then
+			tested = tested + 1
+			shown[tested] = TesterMark(itemButton, link, tested)
+		else
+		--@end-debug@
+		MarkButton(itemButton, link, ON_BUTTON)
+		--@debug@
+		end
+		--@end-debug@
 		--@debug@
 		buttons = buttons + 1
 		--@end-debug@
 	end
 	--@debug@
 	ns.toolkit:Time(ns.module, "bag marks", started)
+	local list = table.concat(shown, ", ")
+	if tested > 0 and list ~= testerLog then
+		testerLog = list
+		ns.toolkit:Trace(ns.module, "icon tester", "marks", list)
+	end
 	local ms = debugprofilestop() - started
 	if ms >= 4 then
 		ns.toolkit:Trace(ns.module, "bag marks slow", "ms", ("%.1f"):format(ms), "frame", (frame:GetName()),
@@ -518,25 +583,6 @@ local function CollectionChanged()
 	Refresh()
 end
 
---@debug@
--- Which candidate marks this client has, and their size, for the alt-look shape.
-local CANDIDATES = {
-	"common-icon-checkmark", "activities-icon-checkmark-small-yellow", "activities-icon-checkmark-small",
-	"questlog-icon-checkmark-yellow", "questlog-icon-ticksquare", "lootroll-icon-checkmark", "lootroll-icon-transmog",
-	"auctionhouse-icon-checkmark", "groupfinder-icon-greencheckmark", "common-dropdown-icon-checkmark-yellow",
-	"transmog-icon-tick-small", "transmog-icon-favorite", "transmog-icon-hidden-small", "common-icon-minus",
-	"common-icon-plus", "common-button-list-minus", "Char-Stat-Minus", "common-icon-chatlink", "common-icon-visual",
-	"common-dropdown-icon-radialtick-yellow", "event-scheduler-yellow-timeline-dot-light", "communities-ring-gold",
-	"category-icon-ring", "QuestLog-icon-shrink", "QuestLog-icon-Expand", "ui-questtrackerbutton-secondary-collapse",
-	"common-search-magnifyingglass", "common-icon-search", "glues-characterSelect-icon-search",
-}
-local function TraceCandidates()
-	for _, atlas in ipairs(CANDIDATES) do
-		local info = C_Texture.GetAtlasInfo(atlas)
-		ns.toolkit:Trace(ns.module, "atlas", "name", atlas, "w", info and info.width or "missing", "h", info and info.height or "-")
-	end
-end
---@end-debug@
 
 function ns.InitMarks()
 	--@debug@

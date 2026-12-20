@@ -518,6 +518,7 @@ local CANDIDATES = {
 	"common-icon-plus", "common-button-list-minus", "Char-Stat-Minus", "common-icon-chatlink", "common-icon-visual",
 	"common-dropdown-icon-radialtick-yellow", "event-scheduler-yellow-timeline-dot-light", "communities-ring-gold",
 	"category-icon-ring", "QuestLog-icon-shrink", "QuestLog-icon-Expand", "ui-questtrackerbutton-secondary-collapse",
+	"common-search-magnifyingglass", "common-icon-search", "glues-characterSelect-icon-search",
 }
 local function TraceCandidates()
 	for _, atlas in ipairs(CANDIDATES) do

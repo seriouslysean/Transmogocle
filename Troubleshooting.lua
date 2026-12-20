@@ -7,7 +7,7 @@ local _, ns = ...
 ns.module.testerKeep = {}
 
 function ns.module.state()
-	return "enabled", ns.db.enabled and true or false, "owned_checks", ns.db.ownedChecks and true or false,
+	return "enabled", ns.db.enabled and true or false, "marks", ns.db.marks or ns.MARKS_DEFAULT,
 		"controller_style", ns.toolkit.IsGamepadUI() and true or false
 end
 

@@ -11,9 +11,13 @@ function ns.InitSettings()
 		{ heading = GENERAL, place = "features", rows = {
 			{ kind = "checkbox", key = "enabled", label = L["Enable Transmogocle"], default = true,
 				tooltip = L["Turns Transmogocle on or off."], onChange = ns.RefreshMarks },
-			{ kind = "checkbox", key = "ownedChecks", label = L["Mark Collected Appearances"], default = false,
-				tooltip = L["Displays a mark on items with a collected appearance. An eye means it's from another item and adds nothing new."],
-				onChange = ns.RefreshMarks },
+			{ kind = "choice", key = "marks", label = L["Mark Appearances"], default = ns.MARKS_DEFAULT,
+				tooltip = L["Choose which appearances get a mark on items."], onChange = ns.RefreshMarks, values = {
+					{ value = "uncollected", label = L["Uncollected"], description = L["Marks appearances you haven't collected."] },
+					{ value = "other", label = L["Other Items Too"],
+						description = L["Also marks ones from another item, which add nothing new."] },
+					{ value = "all", label = ALL, description = L["Also marks ones collected from this item."] },
+				} },
 		} },
 	})
 	toolkit:RegisterCommands(module, ns.commands)

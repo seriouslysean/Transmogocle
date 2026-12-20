@@ -7,8 +7,10 @@ local ATLAS = {
 	[ns.STATE.OTHER_ITEM] = "transmog-icon-hidden-small",
 	[ns.STATE.LEARNABLE] = "lootroll-icon-transmog",
 }
--- Owned looks are marked only with the option on.
-local OWNED = { [ns.STATE.HAVE] = true, [ns.STATE.OTHER_ITEM] = true }
+-- Each "Mark Appearances" stop marks its own state and every state before it.
+ns.MARKS_DEFAULT = "uncollected"
+local SHOWN_FROM = { [ns.STATE.LEARNABLE] = 1, [ns.STATE.OTHER_ITEM] = 2, [ns.STATE.HAVE] = 3 }
+local STOP = { uncollected = 1, other = 2, all = 3 }
 local MARK_SIZE = 14
 -- The eye is 23 x 19 on Forever (C_Texture.GetAtlasInfo), so it keeps that shape in the corner.
 local SHAPE = { [ns.STATE.OTHER_ITEM] = { MARK_SIZE, 12 } }
@@ -127,7 +129,8 @@ end
 -- small marks a list row's 14 px icon (docs/design.md, "Hooks found so far").
 local function MarkButton(itemButton, link, parent, corner, small)
 	local state = ns.db.enabled ~= false and itemButton:IsVisible() and ns.StateFor(link)
-	if not state or (OWNED[state] and not ns.db.ownedChecks) then
+	-- A choice saves its value only once changed, so the default is repeated here.
+	if not state or SHOWN_FROM[state] > STOP[ns.db.marks or ns.MARKS_DEFAULT] then
 		Hide(itemButton)
 		return state
 	end

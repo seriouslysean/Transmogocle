@@ -8,7 +8,7 @@ function ns.InitSettings()
 	local toolkit = ns.toolkit
 	local module = toolkit:RegisterModule(addonName)
 	toolkit:BuildOptions(module, ns.db, {
-		{ heading = GENERAL, place = "features", rows = {
+		{ place = "lead", rows = {
 			{ kind = "checkbox", key = "enabled", label = L["Enable Transmogocle"], default = true,
 				tooltip = L["Turns Transmogocle on or off."], onChange = ns.RefreshMarks },
 			{ kind = "choice", key = "marks", label = L["Mark Appearances"], default = ns.MARKS_DEFAULT,

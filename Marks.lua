@@ -3,7 +3,7 @@
 local _, ns = ...
 
 local ATLAS = {
-	[ns.STATE.HAVE] = "common-icon-checkmark",
+	[ns.STATE.HAVE] = "transmog-icon-tick-small",
 	[ns.STATE.OTHER_ITEM] = "common-button-list-minus", -- test: the quest log header's collapse minus
 	[ns.STATE.LEARNABLE] = "lootroll-icon-transmog",
 }
@@ -163,14 +163,15 @@ end
 -- shows the next candidate this client has, kept to its own shape in the 14 px corner, and the log names each one.
 local ICON_TESTER = true
 local CANDIDATES = {
-	"common-icon-checkmark", "activities-icon-checkmark-small-yellow", "activities-icon-checkmark-small",
-	"questlog-icon-checkmark-yellow", "questlog-icon-ticksquare", "lootroll-icon-checkmark", "lootroll-icon-transmog",
-	"auctionhouse-icon-checkmark", "groupfinder-icon-greencheckmark", "common-dropdown-icon-checkmark-yellow",
-	"transmog-icon-tick-small", "transmog-icon-favorite", "transmog-icon-hidden-small", "common-icon-minus",
-	"common-icon-plus", "common-button-list-minus", "Char-Stat-Minus", "common-icon-chatlink", "common-icon-visual",
-	"common-dropdown-icon-radialtick-yellow", "event-scheduler-yellow-timeline-dot-light", "communities-ring-gold",
-	"category-icon-ring", "QuestLog-icon-shrink", "QuestLog-icon-Expand", "ui-questtrackerbutton-secondary-collapse",
-	"common-search-magnifyingglass", "common-icon-search", "glues-characterSelect-icon-search",
+	"transmog-icon-tick-small", "activities-icon-checkmark-small-yellow", "questlog-icon-checkmark-yellow",
+	"transmog-icon-tick", "transmog-icon-favorite", "transmog-icon-hidden-small", "transmog-icon-warning-small",
+	"transmog-icon-disabled-small", "transmog-icon-unsupported", "transmog-icon-add", "common-icon-search",
+	"QuestLog-icon-Expand", "category-icon-ring", "groupfinder-icon-leader",
+	"Interface\\GroupFrame\\UI-Group-LeaderIcon",
+	"Interface\\TargetingFrame\\UI-RaidTargetingIcon_1", "Interface\\TargetingFrame\\UI-RaidTargetingIcon_2",
+	"Interface\\TargetingFrame\\UI-RaidTargetingIcon_3", "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4",
+	"Interface\\TargetingFrame\\UI-RaidTargetingIcon_5", "Interface\\TargetingFrame\\UI-RaidTargetingIcon_6",
+	"Interface\\TargetingFrame\\UI-RaidTargetingIcon_7", "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
 }
 local function TraceCandidates()
 	for _, atlas in ipairs(CANDIDATES) do
@@ -183,21 +184,23 @@ local testerLog = ""
 local function TesterMark(itemButton, link, index)
 	local available = {}
 	for _, atlas in ipairs(CANDIDATES) do
-		if C_Texture.GetAtlasInfo(atlas) then
+		if atlas:find("\\") or C_Texture.GetAtlasInfo(atlas) then
 			available[#available + 1] = atlas
 		end
 	end
 	local atlas = available[(index - 1) % #available + 1]
-	local info = C_Texture.GetAtlasInfo(atlas)
+	-- A texture file (a raid marker, the leader crown) is square.
+	local info = C_Texture.GetAtlasInfo(atlas) or { width = MARK_SIZE, height = MARK_SIZE }
 	local scale = MARK_SIZE / math.max(info.width, info.height)
 	local width, height = info.width * scale, info.height * scale
 	local mark = Mark(itemButton, ON_BUTTON)
 	mark.state = "tester"
-	mark.Icon:SetAtlas(atlas)
+	local Set = atlas:find("\\") and "SetTexture" or "SetAtlas"
+	mark.Icon[Set](mark.Icon, atlas)
 	mark.Icon:SetSize(width, height)
 	mark.Icon:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", OVERHANG - (MARK_SIZE - width) / 2, OVERHANG - (MARK_SIZE - height) / 2)
 	for _, shadow in ipairs(mark.Outline) do
-		shadow:SetAtlas(atlas)
+		shadow[Set](shadow, atlas)
 		shadow:SetSize(width, height)
 	end
 	mark:Show()

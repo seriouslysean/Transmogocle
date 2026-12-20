@@ -158,95 +158,18 @@ local function MarkButton(itemButton, link, parent, corner, small)
 	return state
 end
 
---@debug@
--- Mark candidates for the alt-look shape, and the icon tester: with ICON_TESTER on, every bag item
--- shows the next candidate this client has, kept to its own shape in the 14 px corner, and the log names each one.
-local ICON_TESTER = false
-local CANDIDATES = {
-	"Professions-Icon-Skill-Low", "Professions-Icon-Skill-Medium", "Professions-Icon-Skill-Medium@90",
-	"Professions-Icon-Skill-Medium@270", "Professions-Icon-Skill-Low@90", "Professions-Icon-Skill-High",
-	"transmog-icon-tick-small", "activities-icon-checkmark-small-yellow", "questlog-icon-checkmark-yellow",
-	"transmog-icon-tick", "transmog-icon-favorite", "transmog-icon-hidden-small", "transmog-icon-warning-small",
-	"transmog-icon-disabled-small", "transmog-icon-unsupported", "transmog-icon-add", "common-icon-search",
-	"QuestLog-icon-Expand", "category-icon-ring", "groupfinder-icon-leader",
-	"Interface\\GroupFrame\\UI-Group-LeaderIcon",
-	"Interface\\TargetingFrame\\UI-RaidTargetingIcon_1", "Interface\\TargetingFrame\\UI-RaidTargetingIcon_2",
-	"Interface\\TargetingFrame\\UI-RaidTargetingIcon_3", "Interface\\TargetingFrame\\UI-RaidTargetingIcon_4",
-	"Interface\\TargetingFrame\\UI-RaidTargetingIcon_5", "Interface\\TargetingFrame\\UI-RaidTargetingIcon_6",
-	"Interface\\TargetingFrame\\UI-RaidTargetingIcon_7", "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
-}
-local function TraceCandidates()
-	for _, entry in ipairs(CANDIDATES) do
-		local atlas = entry:match("^[^@]+")
-		local info = C_Texture.GetAtlasInfo(atlas)
-		ns.toolkit:Trace(ns.module, "atlas", "name", atlas, "w", info and info.width or "missing", "h", info and info.height or "-")
-	end
-end
-local testerLog = ""
-
-local function TesterMark(itemButton, link, index)
-	local available = {}
-	for _, entry in ipairs(CANDIDATES) do
-		local atlas = entry:match("^[^@]+")
-		if atlas:find("\\") or C_Texture.GetAtlasInfo(atlas) then
-			available[#available + 1] = entry
-		end
-	end
-	local entry = available[(index - 1) % #available + 1]
-	-- "name@degrees" turns the mark that far.
-	local atlas, degrees = entry:match("^([^@]+)@?(%d*)$")
-	local angle = math.rad(tonumber(degrees) or 0)
-	-- A texture file (a raid marker, the leader crown) is square.
-	local info = C_Texture.GetAtlasInfo(atlas) or { width = MARK_SIZE, height = MARK_SIZE }
-	local scale = MARK_SIZE / math.max(info.width, info.height)
-	local width, height = info.width * scale, info.height * scale
-	local mark = Mark(itemButton, ON_BUTTON)
-	mark.state = "tester"
-	local Set = atlas:find("\\") and "SetTexture" or "SetAtlas"
-	mark.Icon[Set](mark.Icon, atlas)
-	mark.Icon:SetRotation(angle)
-	mark.Icon:SetSize(width, height)
-	mark.Icon:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", OVERHANG - (MARK_SIZE - width) / 2, OVERHANG - (MARK_SIZE - height) / 2)
-	for _, shadow in ipairs(mark.Outline) do
-		shadow[Set](shadow, atlas)
-		shadow:SetRotation(angle)
-		shadow:SetSize(width, height)
-	end
-	mark:Show()
-	return ("%d %s %s"):format(index, (C_Item.GetItemNameByID(link) or link), entry)
-end
---@end-debug@
-
 local function MarkFrame(frame)
 	--@debug@
 	local started, reads, created, buttons = debugprofilestop(), ns.reads or 0, ns.created or 0, 0
 	--@end-debug@
-	--@debug@
-	local tested, shown = 0, {}
-	--@end-debug@
 	for _, itemButton in frame:EnumerateValidItems() do
-		local link = C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID())
-		--@debug@
-		if ICON_TESTER and itemButton:IsVisible() and link then
-			tested = tested + 1
-			shown[tested] = TesterMark(itemButton, link, tested)
-		else
-		--@end-debug@
-		MarkButton(itemButton, link, ON_BUTTON)
-		--@debug@
-		end
-		--@end-debug@
+		MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID()), ON_BUTTON)
 		--@debug@
 		buttons = buttons + 1
 		--@end-debug@
 	end
 	--@debug@
 	ns.toolkit:Time(ns.module, "bag marks", started)
-	local list = table.concat(shown, ", ")
-	if tested > 0 and list ~= testerLog then
-		testerLog = list
-		ns.toolkit:Trace(ns.module, "icon tester", "marks", list)
-	end
 	local ms = debugprofilestop() - started
 	if ms >= 4 then
 		ns.toolkit:Trace(ns.module, "bag marks slow", "ms", ("%.1f"):format(ms), "frame", (frame:GetName()),
@@ -597,9 +520,6 @@ end
 
 
 function ns.InitMarks()
-	--@debug@
-	TraceCandidates()
-	--@end-debug@
 	-- Each frame copies its mixin's methods when it is made, so the hook goes on every frame (docs/game.md, "Bags").
 	for _, frame in ipairs(bagFrames) do
 		hooksecurefunc(frame, "UpdateItems", MarkFrame)

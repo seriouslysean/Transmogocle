@@ -128,7 +128,7 @@ end
 -- A shown item whose data the game has not loaded yet, so item data arriving is worth a redraw.
 local waitingForData = false
 
--- The small mark fits a list row or its 14 px icon (docs/design.md, "Hooks found so far").
+-- small marks a list row's 14 px icon (docs/design.md, "Hooks found so far").
 local function MarkButton(itemButton, link, parent, corner, small, rowPoint)
 	local state = itemButton:IsVisible() and ns.StateFor(link)
 	if state == nil then
@@ -564,7 +564,7 @@ local function MarkRecipeRow(row, node)
 		recipeLinks[row] = link
 	end
 	local locked = row.LockedIcon:IsShown()
-	MarkButton(row, link, ON_BUTTON, locked and row.LockedIcon or row, true, locked and "LEFT" or "RIGHT")
+	MarkButton(row, link, ON_BUTTON, locked and row.LockedIcon or row, false, locked and "LEFT" or "RIGHT")
 end
 
 local function MarkRecipeRows()

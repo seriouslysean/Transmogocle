@@ -4,7 +4,7 @@
 [![Version](https://img.shields.io/github/v/tag/seriouslysean/Transmogocle?label=version&sort=semver)](https://github.com/seriouslysean/Transmogocle/releases)
 [![GitHub stars](https://img.shields.io/github/stars/seriouslysean/Transmogocle?style=social)](https://github.com/seriouslysean/Transmogocle)
 
-<Brief description>
+Can't remember which looks you've already collected? Transmogocle spots the ones you're missing at a glance.
 
 ![<Main image>](docs/media/main.png)
 

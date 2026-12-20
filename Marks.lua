@@ -124,9 +124,15 @@ local function Mark(itemButton, parent)
 	return mark
 end
 
+-- A shown item whose data the game has not loaded yet, so item data arriving is worth a redraw.
+local waitingForData = false
+
 -- small marks a list row's 14 px icon (docs/design.md, "Hooks found so far").
 local function MarkButton(itemButton, link, parent, corner, small)
 	local state = itemButton:IsVisible() and ns.StateFor(link)
+	if state == nil then
+		waitingForData = true
+	end
 	-- A choice saves its value only once changed, and a saved value no stop has reads as the default.
 	if not state or SHOWN_FROM[state] > (STOP[ns.db.marks] or STOP[ns.MARKS_DEFAULT]) then
 		Hide(itemButton)
@@ -527,6 +533,7 @@ end
 
 -- Every open bag, bank page, merchant page, quest reward, loot row, roll, mail item and auction item again, and no mark left on a button that is gone.
 local function RefreshAll()
+	waitingForData = false
 	Sweep(marks, ns.db.enabled ~= false)
 	for _, frame in ipairs(bagFrames) do
 		if frame:IsShown() then
@@ -606,7 +613,7 @@ function ns.InitMarks()
 		TRANSMOG_SOURCE_COLLECTABILITY_UPDATE = CollectionChanged,
 		-- A failed load is not read again: reading asks for it once more, and it would fail in a loop.
 		GET_ITEM_INFO_RECEIVED = function(_, success)
-			if success then
+			if success and waitingForData then
 				Refresh()
 			end
 		end,

@@ -6,7 +6,7 @@
 
 Can't remember which looks you've already collected? Transmogocle spots the ones you're missing at a glance.
 
-![Marks on bags, loot, a roll and quest rewards](docs/media/main.png)
+![Marks on bags, loot, a roll and a vendor](docs/media/main.png)
 
 <details>
 <summary>More images</summary>
@@ -15,7 +15,7 @@ Can't remember which looks you've already collected? Transmogocle spots the ones
 ![Marks in your bags on a gamepad](docs/media/2-bags-gamepad.png)
 ![A mark in the loot window](docs/media/3-loot.png)
 ![A mark on a loot roll](docs/media/4-rolls.png)
-![Marks on quest rewards](docs/media/5-quest-rewards.png)
+![Marks at a vendor](docs/media/5-merchant.png)
 
 </details>
 

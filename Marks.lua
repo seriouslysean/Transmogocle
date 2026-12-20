@@ -1,4 +1,4 @@
--- Marks on bag, bank, merchant, quest reward, loot, roll, mail and auction house items and on product icons in the professions window.
+-- Marks on bag, bank, merchant, quest reward, loot, roll, mail and auction house items and on product icons and recipe rows in the professions window.
 -- In the item's top-right corner, the wardrobe icon for a look to learn, the eye for a look known from another item
 -- and the tick for an owned look, as "Mark Appearances" picks (docs/design.md, "Marks").
 local _, ns = ...
@@ -129,7 +129,7 @@ end
 local waitingForData = false
 
 -- small marks a list row's 14 px icon (docs/design.md, "Hooks found so far").
-local function MarkButton(itemButton, link, parent, corner, small)
+local function MarkButton(itemButton, link, parent, corner, small, rowPoint)
 	local state = itemButton:IsVisible() and ns.StateFor(link)
 	if state == nil then
 		waitingForData = true
@@ -157,10 +157,16 @@ local function MarkButton(itemButton, link, parent, corner, small)
 		local height = size * (ASPECT[state] or 1)
 		local drawn = mark.onButton and mark.Icon or mark
 		drawn:SetSize(size, height)
-		drawn:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang - (size - height) / 2)
+		if not rowPoint then
+			drawn:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang - (size - height) / 2)
+		end
 		for _, shadow in ipairs(mark.Outline) do
 			shadow:SetSize(size, height)
 		end
+	end
+	-- A pooled row can gain or lose its lock without changing the mark (Blizzard_ProfessionsRecipeList.lua).
+	if rowPoint then
+		mark.Icon:SetPoint("RIGHT", corner, rowPoint)
 	end
 	mark:Show()
 	return state
@@ -542,9 +548,45 @@ local function MarkOutputIcon(outputIcon, _, _, _, itemIDOrLink)
 	MarkButton(outputIcon, link, ON_BUTTON)
 end
 
+local recipeLinks = setmetatable({}, { __mode = "k" })
+local recipeScrollBox
+
+local function MarkRecipeRow(row, node)
+	if Off() then return end
+	local recipeInfo = node:GetData().recipeInfo
+	if not recipeInfo then return end
+	local link = recipeLinks[row]
+	if link == nil then
+		-- The list and the form show the highest learned rank (Blizzard_ProfessionsCrafting.lua).
+		recipeInfo = _G.Professions.GetHighestLearnedRecipe(recipeInfo) or recipeInfo
+		local output = _G.C_TradeSkillUI.GetRecipeOutputItemData(recipeInfo.recipeID)
+		link = output.hyperlink or (output.itemID and "item:" .. output.itemID) or false
+		recipeLinks[row] = link
+	end
+	local locked = row.LockedIcon:IsShown()
+	MarkButton(row, link, ON_BUTTON, locked and row.LockedIcon or row, false, locked and "LEFT" or "RIGHT")
+end
+
+local function MarkRecipeRows()
+	if recipeScrollBox and recipeScrollBox:IsVisible() and not Off() then
+		recipeScrollBox:ForEachFrame(MarkRecipeRow)
+	end
+end
+
 local function InitProfessions()
 	local Professions = _G.Professions
 	hooksecurefunc(Professions, "SetupOutputIconCommon", MarkOutputIcon)
+	EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions", function()
+		recipeScrollBox = _G.ProfessionsFrame.CraftingPage.RecipeList.ScrollBox
+		-- The factory calls Init on the button's copy of the mixin (Blizzard_ProfessionsRecipeList.lua).
+		recipeScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnInitializedFrame, function(_, row, node)
+			recipeLinks[row] = nil
+			MarkRecipeRow(row, node)
+		end, recipeLinks)
+		-- The page can fill the list before showing it (Blizzard_ProfessionsCrafting.lua).
+		recipeScrollBox:HookScript("OnShow", MarkRecipeRows)
+		MarkRecipeRows()
+	end)
 end
 
 -- Every visible item again, and no mark left on a button that is gone.
@@ -572,6 +614,7 @@ local function RefreshAll()
 			MarkButton(outputIcon, link, ON_BUTTON)
 		end
 	end
+	MarkRecipeRows()
 end
 ns.RefreshMarks = RefreshAll
 

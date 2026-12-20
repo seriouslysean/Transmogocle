@@ -11,8 +11,8 @@ function ns.InitSettings()
 		{ heading = GENERAL, place = "features", rows = {
 			{ kind = "checkbox", key = "enabled", label = L["Enable Transmogocle"], default = true,
 				tooltip = L["Turns Transmogocle on or off."], onChange = ns.RefreshMarks },
-			{ kind = "checkbox", key = "ownedChecks", label = L["Show Checks on Owned Looks"], default = false,
-				tooltip = L["A green check marks a look you have. A yellow check marks a look you have from another item."],
+			{ kind = "checkbox", key = "ownedChecks", label = L["Mark Collected Appearances"], default = false,
+				tooltip = L["Displays a mark on items with a collected appearance. An eye means it's from another item and adds nothing new."],
 				onChange = ns.RefreshMarks },
 		} },
 	})

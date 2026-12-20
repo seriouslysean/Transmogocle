@@ -4,7 +4,7 @@ local _, ns = ...
 
 local ATLAS = {
 	[ns.STATE.HAVE] = "common-icon-checkmark",
-	[ns.STATE.OTHER_ITEM] = "common-icon-minus", -- test: a dash from the green check's set
+	[ns.STATE.OTHER_ITEM] = "activities-icon-checkmark-small-yellow",
 	[ns.STATE.LEARNABLE] = "lootroll-icon-transmog",
 }
 -- Owned looks are marked only with the option on.
@@ -508,7 +508,29 @@ local function CollectionChanged()
 	Refresh()
 end
 
+--@debug@
+-- Which candidate marks this client has, and their size, for the alt-look shape.
+local CANDIDATES = {
+	"common-icon-checkmark", "activities-icon-checkmark-small-yellow", "activities-icon-checkmark-small",
+	"questlog-icon-checkmark-yellow", "questlog-icon-ticksquare", "lootroll-icon-checkmark", "lootroll-icon-transmog",
+	"auctionhouse-icon-checkmark", "groupfinder-icon-greencheckmark", "common-dropdown-icon-checkmark-yellow",
+	"transmog-icon-tick-small", "transmog-icon-favorite", "transmog-icon-hidden-small", "common-icon-minus",
+	"common-icon-plus", "common-button-list-minus", "Char-Stat-Minus", "common-icon-chatlink", "common-icon-visual",
+	"common-dropdown-icon-radialtick-yellow", "event-scheduler-yellow-timeline-dot-light", "communities-ring-gold",
+	"category-icon-ring",
+}
+local function TraceCandidates()
+	for _, atlas in ipairs(CANDIDATES) do
+		local info = C_Texture.GetAtlasInfo(atlas)
+		ns.toolkit:Trace(ns.module, "atlas", "name", atlas, "w", info and info.width or "missing", "h", info and info.height or "-")
+	end
+end
+--@end-debug@
+
 function ns.InitMarks()
+	--@debug@
+	TraceCandidates()
+	--@end-debug@
 	-- Each frame copies its mixin's methods when it is made, so the hook goes on every frame (docs/game.md, "Bags").
 	for _, frame in ipairs(bagFrames) do
 		hooksecurefunc(frame, "UpdateItems", MarkFrame)

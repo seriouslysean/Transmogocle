@@ -43,7 +43,7 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 
 ## Frames
 
-Decision 0037's form. Bags, the loot window and rolls draw their mark on the button. Bank, merchant, quest rewards, mail and the auction house draw a mark frame over it.
+Draw the mark on the button for bags, the bank, the loot window and rolls. Draw a mark frame over the button for the merchant, quest rewards, mail and the auction house (decision 0037).
 
 - One holder frame on `UIParent`. A mark frame's parent is the holder, or a Transmogocle clip frame on `UIParent` for a surface that scrolls. Never a Blizzard frame.
   - Smart navigation hooks every `CreateFrame` that has a parent, and refreshes the parent's gamepad panel from it (`Blizzard_GamepadSmartNavigation/SmartNavigation.lua`, `SetupFrameHooks`, `UpdateParent`). From addon code that refresh is refused, and the player sees "Interface action failed because of an AddOn".
@@ -119,9 +119,9 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 
 ## Departs from Blizzard
 
-- Blizzard draws an item overlay as a texture in the button's own `OVERLAY` layer. On the bank, merchant, quest rewards, mail and the auction house, Transmogocle draws its own frame over the button, on `UIParent`, one strata above the button's.
+- Blizzard draws an item overlay as a texture in the button's own `OVERLAY` layer. On the merchant, quest rewards, mail and the auction house, Transmogocle draws its own frame over the button, on `UIParent`, one strata above the button's.
   - Reason: a frame made with a Blizzard parent sets off smart navigation's refresh, which the game refuses from addon code ("Frames").
   - Cost: a mark shows through a window of its own strata dragged over the item.
-  - Return: marks drawn on the button, done on the bags, the loot window and rolls ("Frames").
+  - Return: marks drawn on the button, done on the bags, the bank, the loot window and rolls ("Frames").
 - The quest rewards' clip fades itself in with `QUESTINFO_FADE_IN`, as it is not a child of the rewards frame that Blizzard fades.
 - The mark's 1-unit black outline, from four shifted copies, and its 14 px size are Transmogocle's own ("Marks").

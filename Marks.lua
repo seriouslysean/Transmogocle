@@ -184,7 +184,7 @@ local bankButtons = setmetatable({}, { __mode = "k" })
 local function MarkBankButton(itemButton)
 	if Off() then return end
 	bankButtons[itemButton] = true
-	MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBankTabID(), itemButton:GetContainerSlotID()))
+	MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBankTabID(), itemButton:GetContainerSlotID()), ON_BUTTON)
 end
 
 -- A page is drawn by setting each button up before showing it, so the per-button hook sees it hidden

@@ -1,7 +1,7 @@
 local _, ns = ...
 
 --@debug@
--- The toolkit's working-build log. Mark timings, loot window passes and roll passes are traced, with blocked actions and
+-- The toolkit's working-build log. Mark timings and roll passes are traced, with blocked actions and
 -- error lines from the game beside them. A tester build keeps only the lines in testerKeep.
 -- question rolls: which roll items get which state, on the mouse frames and the gamepad list?
 ns.module.testerKeep = {}

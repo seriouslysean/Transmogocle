@@ -115,9 +115,6 @@ local function Mark(itemButton, parent)
 			mark.Outline[index] = shadow
 		end
 		marks[itemButton] = mark
-		--@debug@
-		ns.created = (ns.created or 0) + 1
-		--@end-debug@
 	end
 	return mark
 end
@@ -335,21 +332,13 @@ local function MarkQuestRewards()
 end
 
 -- The loot window's rows come and go from a scroll box (Mainline/LootFrame.lua).
---@debug@
-local lootItems = {}
---@end-debug@
 
 local function MarkLootRow(row)
 	local itemButton = row.Item
 	if itemButton then
 		local slot = row:GetSlotIndex()
 		local link = GetLootSlotType(slot) == Enum.LootSlotType.Item and GetLootSlotLink(slot) or nil
-		local state = MarkButton(itemButton, link, ON_BUTTON)
-		--@debug@
-		if link and itemButton:IsVisible() then
-			table.insert(lootItems, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
-		end
-		--@end-debug@
+		MarkButton(itemButton, link, ON_BUTTON)
 	end
 end
 
@@ -360,14 +349,11 @@ local function MarkLootWindow()
 		return
 	end
 	--@debug@
-	local started, reads, created = debugprofilestop(), ns.reads or 0, ns.created or 0
-	wipe(lootItems)
+	local started = debugprofilestop()
 	--@end-debug@
 	LootFrame.ScrollBox:ForEachFrame(MarkLootRow)
 	--@debug@
 	ns.toolkit:Time(ns.module, "loot marks", started)
-	ns.toolkit:Trace(ns.module, "loot window", "ms", ("%.1f"):format(debugprofilestop() - started),
-		"reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created, "items", (table.concat(lootItems, ",")))
 	--@end-debug@
 end
 
@@ -391,12 +377,11 @@ end
 -- Mainline/GroupLootFrame.lua, NUM_GROUP_LOOT_FRAMES.
 local MOUSE_ROLL_FRAMES = { GroupLootFrame1, GroupLootFrame2, GroupLootFrame3, GroupLootFrame4 }
 
--- Every roll shown, on both surfaces. The gamepad list's rows are set up as they enter the list,
+-- Every roll shown, on both surfaces. Its trace also lists the rolls marked by the hook since the last pass. The gamepad list's rows are set up as they enter the list,
 -- which may be while its window is closed, so it is marked again when it opens.
 local function MarkRolls()
 	--@debug@
 	local started = debugprofilestop()
-	wipe(rollItems)
 	--@end-debug@
 	for _, frame in ipairs(MOUSE_ROLL_FRAMES) do
 		if frame:IsShown() then
@@ -408,7 +393,10 @@ local function MarkRolls()
 	end
 	--@debug@
 	ns.toolkit:Time(ns.module, "roll marks", started)
-	ns.toolkit:Trace(ns.module, "rolls", "items", (table.concat(rollItems, ",")))
+	if #rollItems > 0 then
+		ns.toolkit:Trace(ns.module, "rolls", "items", (table.concat(rollItems, ",")))
+		wipe(rollItems)
+	end
 	--@end-debug@
 end
 

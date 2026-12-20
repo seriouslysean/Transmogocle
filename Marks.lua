@@ -65,7 +65,7 @@ local function Sweep(buttons, open)
 end
 
 -- Textures the item button draws itself, Blizzard's form for an item overlay
--- (Blizzard_ItemButton, IconOverlay). Smart navigation hooks CreateFrame only (SmartNavigation.lua:260).
+-- (Blizzard_ItemButton, IconOverlay). Smart navigation hooks CreateFrame only (SmartNavigation.lua).
 local ON_BUTTON = {}
 local ButtonMark = {}
 ButtonMark.__index = ButtonMark

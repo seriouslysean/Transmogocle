@@ -64,3 +64,23 @@ Skills are in `~/Developer/JigBoltgripToolkit/.claude/skills/<name>/SKILL.md`.
   - Ask only what no file, log or test can answer.
   - Ask one question per run.
 - Load `client-audit` on every client update, and when Gethe's `forever` branch moves.
+
+## Layout
+
+| File | What it does |
+|---|---|
+| `Core.lua` | The module's record, saved data and its schema number |
+| `Appearance.lua` | Each item's appearance state, from the player's collection |
+| `Marks.lua` | The mark and every surface's hooks |
+| `Settings.lua` | Options page and commands |
+| `Troubleshooting.lua` | The working build's log |
+
+## Docs
+
+| Doc | Holds |
+|---|---|
+| [README.md](README.md) | What a player does with it: the project page |
+| [docs/design.md](docs/design.md) | The states, the marks, each surface's hooks, timings and departures from Blizzard |
+| [docs/data.md](docs/data.md) | The saved data |
+| [docs/dev.md](docs/dev.md) | Setup, checks, the Deck copy, the working build |
+| [Toolkit decisions](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/decisions/README.md) | Every decision, one file each |

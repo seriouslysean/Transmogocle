@@ -1,6 +1,6 @@
 # Design
 
-Transmogocle marks an item's icon with whether the current character has its appearance. Client WoW Forever 1.60.1 (71427). Blizzard's UI source is the `forever` branch at that build.
+Transmogocle marks an item's icon with whether the current character has its appearance. Client WoW Forever 1.60.1 (71542). Blizzard's UI source is the `forever` branch at that build (d3c9f5a).
 
 ## The job
 
@@ -43,9 +43,9 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 
 ## Frames
 
-Decision 0037's form, as Omniadjustor's marks do it (`Omniadjustor/Marks.lua`).
+Decision 0037's form. Bags, the loot window and rolls draw their mark on the button. Bank, merchant, quest rewards, mail and the auction house draw a mark frame over it.
 
-- One holder frame on `UIParent`. A mark frame's parent is the holder, or one of our clip frames on `UIParent` for a surface that scrolls. Never a Blizzard frame.
+- One holder frame on `UIParent`. A mark frame's parent is the holder, or a Transmogocle clip frame on `UIParent` for a surface that scrolls. Never a Blizzard frame.
   - Smart navigation hooks every `CreateFrame` that has a parent, and refreshes the parent's gamepad panel from it (`Blizzard_GamepadSmartNavigation/SmartNavigation.lua`, `SetupFrameHooks`, `UpdateParent`). From addon code that refresh is refused, and the player sees "Interface action failed because of an AddOn".
   - The holder is in no gamepad panel, so it sets off no refresh, and making a mark lazily is fine.
 - Keep each button's mark and state in weak tables keyed by the button. Write no field on Blizzard's frames.
@@ -54,12 +54,10 @@ Decision 0037's form, as Omniadjustor's marks do it (`Omniadjustor/Marks.lua`).
 - Before marking a new surface, read its window's `frameStrata` and `toplevel` in Blizzard's XML.
 - A mark the game calls visible but nobody sees: test one build at `TOOLTIP` strata first. Drawn under something shows there. Not drawn at all does not.
 - Give a mark no mouse script, so smart navigation never treats it as a button (`Blizzard_GamepadSmartNavigation/Utility.lua`, `SmartNavigation_CanFocusFrame`).
-- A mark does not hide with its button, because its parent is ours. Each surface names its hide trigger below. A sweep hides any mark whose button is not `IsVisible`, as Omniadjustor does.
-- On the loot window, the rolls and the bags: the mark as five textures the item button itself draws, Blizzard's form for an item overlay (`Blizzard_ItemButton`, `IconOverlay`). They hide, clip and layer with the button. Smart navigation hooks `CreateFrame` only (`SmartNavigation.lua:260`), not `CreateTexture`.
+- A mark frame does not hide with its button, because its parent is Transmogocle's. Each surface names its hide trigger below. A sweep hides any mark whose button is not `IsVisible`.
+- On the loot window, the rolls and the bags: the mark as five textures the item button itself draws, Blizzard's form for an item overlay (`Blizzard_ItemButton`, `IconOverlay`). They hide, clip and layer with the button. Smart navigation hooks `CreateFrame` only (`Blizzard_GamepadSmartNavigation/SmartNavigation.lua`), not `CreateTexture`.
   - Deck, 2026-12-18, build 227fe36: marks made and seen in the loot window, d-pad moves through its rows, no blocked action. A mark first made in combat is not tested yet.
   - Bags, Deck, 2026-12-19, build a036037, only Transmogocle enabled: marks seen in the combined backpack, d-pad moves through it, marks shown with the bags opened in combat, and a sword looted in combat marked owned in its new slot. `tools/deck-smoke.sh` exit 0. The loot window does not open over the bags on the Deck, so drawing over them is untested and moot for a mark on the button.
-  - Each surface moves to it one at a time, and the strata rule, clips and sweeps it no longer needs go.
-- The pool stays in Transmogocle until it works on the Deck. The kit then takes the shared part in one pull request, with Omniadjustor moving to it (games-wow-kit, 2026-12-16).
 
 ## Surfaces
 
@@ -71,7 +69,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 | 2 | Bank | | done |
 | 3 | Loot window | mobs, containers, chests and other objects | done |
 | 4 | Merchant and buyback | town vendors | done |
-| 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | waits for a group to test |
+| 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | done |
 | 6 | Quest rewards | quest giver and quest log | done |
 | 7 | Mail | inbox items, an open letter's items and the send tab's items | done |
 | 8 | Trade | both sides | waits for a group to test |
@@ -90,21 +88,21 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 | Mail | `MailItem1Button`-`MailItem7Button` (first item), `OpenMailFrame.OpenMailAttachments`, `SendMailFrame.SendMailAttachments` | post-hook on `InboxFrame` and `OpenMailFrame` `Update`, and on `SendMailFrame_Update`; each frame's `OnShow`, since a tab shows its frame without a draw | each of the three frames' `OnHide`, which closing the mailbox also fires | `Mainline/MailFrame.lua` redraws all three on `MAIL_INBOX_UPDATE` and `MAIL_SEND_INFO_UPDATE` |
 | Auction house | the item name cell of each row in Browse results, an item's auctions, own auctions and bids; the item display of buy, sell and own auction | each list's `RefreshScrollFrame` and its scroll box's `OnDataRangeChanged`; each display's `SetItemInternal` and `OnShow` | each list's and display's `OnHide` | `Shared/Blizzard_AuctionHouseItemList.lua`, `Shared/Blizzard_AuctionHouseSharedTemplates.lua`, loaded on demand |
 | Loot rolls | `GroupLootFrame1` to `4` and the rows of `GamepadGroupLootRollFrame`, each `IconFrame` | post-hook on `GroupLootFrame_SetupItemDisplay`, which the mouse frames call from `OnShow` and the gamepad list as it sets up a row; the gamepad window's `OnShow`; link from `GetLootRollItemLink(frame.rollID)` | none, the mark is drawn on the button | `Mainline/GroupLootFrame.lua`, `GroupLootFrame.xml` |
-| Quest rewards | `QuestInfoRewardsFrame` and `MapQuestInfoRewardsFrame` `RewardButtons` | post-hooks on `QuestInfo_Display` and `QuestInfo_ShowRewards`, link from `GetQuestItemLink` or `GetQuestLogItemLink` | both frames' `OnHide`, sweep | `Mainline/QuestInfo.lua`, `Mainline/QuestFrame.lua` |
-| Merchant | `MerchantItem1` to `10`, buyback `MerchantItem1` to `12` and `MerchantBuyBackItem` | `MerchantFrame_UpdateMerchantInfo`, `MerchantFrame_UpdateBuybackInfo` | merchant `OnHide`, sweep | `Mainline/MerchantFrame.lua` |
+| Quest rewards | `QuestInfoRewardsFrame` and `MapQuestInfoRewardsFrame` `RewardButtons` | post-hooks on `QuestInfo_Display` and `QuestInfo_ShowRewards`, link from `GetQuestItemLink` or `GetQuestLogItemLink` | both frames' `OnHide`, sweep; the marks' clip follows the rewards' fade through `QuestInfo_HideAlphaDependentText`, `QuestInfo_ShowAlphaDependentText`, `QuestInfo_FadeInAlphaDependentText` and the reward panel's `OnShow` | `Mainline/QuestInfo.lua`, `Mainline/QuestFrame.lua` |
+| Merchant | `MerchantItem1` to `10`, buyback `MerchantItem1` to `12` and `MerchantBuyBackItem` | `MerchantFrame_UpdateMerchantInfo`, `MerchantFrame_UpdateBuybackInfo` | merchant `OnHide` | `Mainline/MerchantFrame.lua` |
 
-- The loot window's scroll box tells us of new rows through its own callback registry (`OnDataRangeChanged`), which fires after it sets the rows up (`Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua`). A registered callback is a clean read (`game.md`, B10).
-- A loot mark is drawn on the row's item button, so it hides, slides and fades with the row (in test, "Frames"). A row whose slot type is `None` has no `Item` and gets no mark.
+- The loot window's scroll box reports new rows through its own callback registry (`OnDataRangeChanged`), which fires after it sets the rows up (`Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua`). A registered callback is a clean read (`game.md`, B10).
+- A loot mark is drawn on the row's item button, so it hides, slides and fades with the row ("Frames"). A row whose slot type is `None` has no `Item` and gets no mark.
 - Buyback links come from `GetBuybackItemLink`.
 - An auction house row's 14 px icon gets the same mark at 9 px on its top-right corner, overhang 1. Chosen on the Mac over a mark at the row's end (2026-12-18, build 1275c05, captures WoWScrnShot_121826_144210 and 144220).
 - A recipe item (plans, patterns) gets no mark. Its product is marked in the professions window, as a player may not have the profession.
 - A list row that stands for one item and has no item icon (a profession recipe row) gets its mark at the row's right edge, the column Blizzard keeps for row status. It moves left of Blizzard's lock when one shows (`Blizzard_ProfessionsRecipeList.lua`, `ProfessionsRecipeListRecipeMixin:Init`).
 - Row marks read only the rows the scroll box has on screen, on Blizzard's own redraws, never a whole list and never every frame. Measure a long list's first open on the Deck before calling it done.
 - Mark Blizzard's windows only. A window another addon draws in place of Blizzard's gets no marks.
-- Quest reward marks sit in our own clipping frame over the scroll frame that holds the rewards. A reward scrolled out of view loses its mark with it.
+- Quest reward marks sit in a Transmogocle clipping frame over the scroll frame that holds the rewards. A reward scrolled out of view loses its mark with it.
 - Under the Gamepad UI the roll frames hide (`GroupLootContainer_InitGamepad`). Rolls show instead in `GamepadGroupLootRollFrame`, a ScrollBox list toggled by `ToggleLootRollFrame` (`Mainline/GroupLootFrame.lua`).
   - Deck, 2026-12-20, build ba17846, Stormwind Stockade in a party: Boneslicer's row shows the tick. The roll link reads in the instance. Blizzard's row shows no transmog sign of its own.
-  - Layer probe, build 872cbe6: the gamepad window is MEDIUM, level 1, not toplevel-readable then. A level 6 frame in MEDIUM is covered.
+  - A working-build layer probe (build 872cbe6) read the gamepad window as MEDIUM, level 1. A frame in MEDIUM at level 6 was covered. The roll mark is drawn on the button, so this does not apply to it.
 
 ## Updates
 
@@ -113,16 +111,17 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 - A bag's first open after login is a one-off within one display frame (16 ms, kit rules, "Performance"). The combined backpack, 78 buttons, 13 state reads and 14 marks made: 4.3 to 5.2 ms. Later opens average 1.3 ms. Deck, 2026-12-20, builds 872cbe6 and ba17846.
 - Cache each state by `itemModifiedAppearanceID`. Whether a look is had from another item depends on the whole appearance, so `TRANSMOG_COLLECTION_SOURCE_ADDED` and `TRANSMOG_COLLECTION_SOURCE_REMOVED` wipe the whole state cache and redraw the shown marks (`TransmogDocumentation.lua`).
 - `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE` wipe the same caches.
-- Measure the first bank open and a full merchant page on the Deck. No frame of Transmogocle's goes over 5 ms (decision 0003).
+- Worst frame per surface on the Deck, builds from 2026-12-18 to 2026-12-20: quest rewards 5.4 ms, mail 2.4, merchant 2.0, auction house 1.5, loot window 3.6, a redraw from collection or item events 2.9. Bank, 2026-12-17: 4.8. Each is a one-off under one display frame (16 ms).
 
 ## Tooltip
 
-- Forever may already say in an item's tooltip whether its appearance is collected. Read `C_TooltipInfo.GetBagItem` lines on an uncollected item in the working build, with no other transmog addon on.
-- Add a line only if the game leaves it out. Use Blizzard's strings, `TRANSMOGRIFY_TOOLTIP_APPEARANCE_UNKNOWN` and `TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN` (`Mainline/DressUpFrames.lua`), through `TooltipDataProcessor.AddTooltipPostCall` (`game.md`, "Tooltips").
+- The game's tooltip already says "You haven't collected this appearance" on an uncollected item (`TRANSMOGRIFY_TOOLTIP_APPEARANCE_UNKNOWN`, Deck captures, 2026-12-20). Transmogocle adds no tooltip line.
 
 ## Departs from Blizzard
 
-- Blizzard draws an item overlay as a texture in the button's own `OVERLAY` layer. Transmogocle draws its own frame over the button, on `UIParent`, one strata above the button's.
+- Blizzard draws an item overlay as a texture in the button's own `OVERLAY` layer. On the bank, merchant, quest rewards, mail and the auction house, Transmogocle draws its own frame over the button, on `UIParent`, one strata above the button's.
   - Reason: a frame made with a Blizzard parent sets off smart navigation's refresh, which the game refuses from addon code ("Frames").
   - Cost: a mark shows through a window of its own strata dragged over the item.
-  - Return: marks drawn on the button, done on the loot window ("Frames"). The other surfaces move one at a time.
+  - Return: marks drawn on the button, done on the bags, the loot window and rolls ("Frames").
+- The quest rewards' clip fades itself in with `QUESTINFO_FADE_IN`, as it is not a child of the rewards frame that Blizzard fades.
+- The mark's 1-unit black outline, from four shifted copies, and its 14 px size are Transmogocle's own ("Marks").

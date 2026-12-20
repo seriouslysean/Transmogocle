@@ -13,10 +13,10 @@ function ns.InitSettings()
 				tooltip = L["Turns Transmogocle on or off."], onChange = ns.RefreshMarks },
 			{ kind = "choice", key = "marks", label = L["Mark Appearances"], default = ns.MARKS_DEFAULT,
 				tooltip = L["Choose which appearances get a mark on items."], onChange = ns.RefreshMarks, values = {
-					{ value = "uncollected", label = L["Uncollected"], description = L["Marks appearances you haven't collected."] },
-					{ value = "other", label = L["Other Items Too"],
+					{ value = ns.MARK_STOPS[1], label = HOUSING_CATALOG_FILTERS_UNCOLLECTED, description = L["Marks appearances you haven't collected."] },
+					{ value = ns.MARK_STOPS[2], label = L["Other Items Too"],
 						description = L["Also marks ones from another item, which add nothing new."] },
-					{ value = "all", label = ALL, description = L["Also marks ones collected from this item."] },
+					{ value = ns.MARK_STOPS[3], label = ALL, description = L["Also marks ones collected from this item."] },
 				} },
 		} },
 	})

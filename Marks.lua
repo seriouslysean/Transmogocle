@@ -7,10 +7,11 @@ local ATLAS = {
 	[ns.STATE.OTHER_ITEM] = "transmog-icon-hidden-small",
 	[ns.STATE.LEARNABLE] = "lootroll-icon-transmog",
 }
--- Each "Mark Appearances" stop marks its own state and every state before it.
-ns.MARKS_DEFAULT = "uncollected"
+-- The "Mark Appearances" stops in order. Each marks its own state and every state before it.
+ns.MARK_STOPS = { "uncollected", "other", "all" }
+ns.MARKS_DEFAULT = ns.MARK_STOPS[1]
 local SHOWN_FROM = { [ns.STATE.LEARNABLE] = 1, [ns.STATE.OTHER_ITEM] = 2, [ns.STATE.HAVE] = 3 }
-local STOP = { uncollected = 1, other = 2, all = 3 }
+local STOP = tInvert(ns.MARK_STOPS)
 local MARK_SIZE = 14
 -- Height over width. The eye is 23 x 19 on Forever (C_Texture.GetAtlasInfo), so it keeps that shape in the corner.
 local ASPECT = { [ns.STATE.OTHER_ITEM] = 19 / 23 }
@@ -83,38 +84,32 @@ function ButtonMark:Hide()
 	end
 end
 
-local function NewButtonMark(itemButton, size, overhang)
+-- MarkButton sizes and places a mark on its first state.
+local function NewButtonMark(itemButton)
 	local mark = setmetatable({ onButton = true, Outline = {} }, ButtonMark)
 	mark.Icon = itemButton:CreateTexture(nil, "OVERLAY", nil, 7)
-	mark.Icon:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", overhang, overhang)
-	mark.Icon:SetSize(size, size)
 	return mark, itemButton, 6
 end
 
-local function NewFrameMark(itemButton, parent, corner, size, overhang)
+local function NewFrameMark(parent)
 	local mark = CreateFrame("Frame", nil, parent or holder)
-	mark:SetSize(size, size)
-	mark:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang)
-	mark.corner = corner or itemButton
 	mark.Outline = {}
 	mark.Icon = mark:CreateTexture(nil, "OVERLAY", nil, 3)
 	mark.Icon:SetAllPoints()
 	return mark, mark, 1
 end
 
-local function Mark(itemButton, parent, corner, small)
+local function Mark(itemButton, parent)
 	local mark = marks[itemButton]
 	if not mark then
-		local size, overhang = small and SMALL_MARK_SIZE or MARK_SIZE, small and SMALL_OVERHANG or OVERHANG
 		local drawer, outlineLevel
 		if parent == ON_BUTTON then
-			mark, drawer, outlineLevel = NewButtonMark(itemButton, size, overhang)
+			mark, drawer, outlineLevel = NewButtonMark(itemButton)
 		else
-			mark, drawer, outlineLevel = NewFrameMark(itemButton, parent, corner, size, overhang)
+			mark, drawer, outlineLevel = NewFrameMark(parent)
 		end
 		for index, shift in ipairs(OUTLINE) do
 			local shadow = drawer:CreateTexture(nil, "OVERLAY", nil, outlineLevel)
-			shadow:SetSize(size, size)
 			shadow:SetPoint("CENTER", mark.Icon, "CENTER", shift[1], shift[2])
 			shadow:SetVertexColor(0, 0, 0)
 			mark.Outline[index] = shadow
@@ -130,12 +125,12 @@ end
 -- small marks a list row's 14 px icon (docs/design.md, "Hooks found so far").
 local function MarkButton(itemButton, link, parent, corner, small)
 	local state = ns.db.enabled ~= false and itemButton:IsVisible() and ns.StateFor(link)
-	-- A choice saves its value only once changed, so the default is repeated here.
-	if not state or SHOWN_FROM[state] > STOP[ns.db.marks or ns.MARKS_DEFAULT] then
+	-- A choice saves its value only once changed, and a saved value no stop has reads as the default.
+	if not state or SHOWN_FROM[state] > (STOP[ns.db.marks] or STOP[ns.MARKS_DEFAULT]) then
 		Hide(itemButton)
 		return state
 	end
-	local mark = Mark(itemButton, parent, corner, small)
+	local mark = Mark(itemButton, parent)
 	if not mark.onButton then
 		-- Blizzard scales bag frames down to fit the screen, and the mark's parent is not the bag.
 		mark:SetScale(itemButton:GetEffectiveScale() / mark:GetParent():GetEffectiveScale())
@@ -153,7 +148,7 @@ local function MarkButton(itemButton, link, parent, corner, small)
 		local height = size * (ASPECT[state] or 1)
 		local drawn = mark.onButton and mark.Icon or mark
 		drawn:SetSize(size, height)
-		drawn:SetPoint("TOPRIGHT", mark.corner or itemButton, "TOPRIGHT", overhang, overhang - (size - height) / 2)
+		drawn:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang - (size - height) / 2)
 		for _, shadow in ipairs(mark.Outline) do
 			shadow:SetSize(size, height)
 		end

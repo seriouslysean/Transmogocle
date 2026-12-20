@@ -4,7 +4,6 @@ L["Enable Transmogocle"] = true
 L["Turns Transmogocle on or off."] = true
 L["Mark Appearances"] = true
 L["Choose which appearances get a mark on items."] = true
-L["Uncollected"] = true
 L["Marks appearances you haven't collected."] = true
 L["Other Items Too"] = true
 L["Also marks ones from another item, which add nothing new."] = true

@@ -4,14 +4,14 @@ local _, ns = ...
 
 local ATLAS = {
 	[ns.STATE.HAVE] = "transmog-icon-tick-small",
-	[ns.STATE.OTHER_ITEM] = "common-button-list-minus", -- test: the quest log header's collapse minus
+	[ns.STATE.OTHER_ITEM] = "transmog-icon-hidden-small",
 	[ns.STATE.LEARNABLE] = "lootroll-icon-transmog",
 }
 -- Owned looks are marked only with the option on.
 local OWNED = { [ns.STATE.HAVE] = true, [ns.STATE.OTHER_ITEM] = true }
 local MARK_SIZE = 14
--- test: the collapse minus is a 13 x 4 bar, so it keeps its shape and sits mid-corner.
-local BAR = { [ns.STATE.OTHER_ITEM] = { MARK_SIZE, 5 } }
+-- The eye is 23 x 19 on Forever (C_Texture.GetAtlasInfo), so it keeps that shape in the corner.
+local SHAPE = { [ns.STATE.OTHER_ITEM] = { MARK_SIZE, 12 } }
 -- An auction row's icon is 14 px (Shared/Blizzard_AuctionHouseTableBuilder.xml, AuctionHouseTableCellItemDisplayTemplate),
 -- so its mark is smaller, picked on the Mac (docs/design.md, "Hooks found so far").
 local SMALL_MARK_SIZE = 9
@@ -146,7 +146,7 @@ local function MarkButton(itemButton, link, parent, corner, small)
 			shadow:SetAtlas(ATLAS[state])
 		end
 		if mark.onButton and not small then
-			local width, height = unpack(BAR[state] or { MARK_SIZE, MARK_SIZE })
+			local width, height = unpack(SHAPE[state] or { MARK_SIZE, MARK_SIZE })
 			mark.Icon:SetSize(width, height)
 			mark.Icon:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", OVERHANG, OVERHANG - (MARK_SIZE - height) / 2)
 			for _, shadow in ipairs(mark.Outline) do
@@ -161,7 +161,7 @@ end
 --@debug@
 -- Mark candidates for the alt-look shape, and the icon tester: with ICON_TESTER on, every bag item
 -- shows the next candidate this client has, kept to its own shape in the 14 px corner, and the log names each one.
-local ICON_TESTER = true
+local ICON_TESTER = false
 local CANDIDATES = {
 	"Professions-Icon-Skill-Low", "Professions-Icon-Skill-Medium", "Professions-Icon-Skill-Medium@90",
 	"Professions-Icon-Skill-Medium@270", "Professions-Icon-Skill-Low@90", "Professions-Icon-Skill-High",

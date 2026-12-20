@@ -159,7 +159,7 @@ local function MarkButton(itemButton, link, parent, corner, small)
 end
 
 --@debug@
--- Mark candidates for the alt-look shape, and the icon tester: with ICON_TESTER on, every bag item that has a look
+-- Mark candidates for the alt-look shape, and the icon tester: with ICON_TESTER on, every bag item
 -- shows the next candidate this client has, kept to its own shape in the 14 px corner, and the log names each one.
 local ICON_TESTER = true
 local CANDIDATES = {
@@ -215,7 +215,7 @@ local function MarkFrame(frame)
 	for _, itemButton in frame:EnumerateValidItems() do
 		local link = C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID())
 		--@debug@
-		if ICON_TESTER and itemButton:IsVisible() and ns.StateFor(link) then
+		if ICON_TESTER and itemButton:IsVisible() and link then
 			tested = tested + 1
 			shown[tested] = TesterMark(itemButton, link, tested)
 		else

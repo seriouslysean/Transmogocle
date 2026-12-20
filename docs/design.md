@@ -37,7 +37,7 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 - The "Mark Appearances" choice picks how far marks go: Uncollected (the default), Other Items Too, or All. Each stop adds the next state.
 - Other Items Too adds the transmog window's eye, `transmog-icon-hidden-small`, for a look known from another item. All adds its tick, `transmog-icon-tick-small`, for this item's own look (`Blizzard_Transmog/Blizzard_TransmogTemplates.xml`).
 - All three marks come from Blizzard's transmog art. Picked by eye from a working-build tester that drew 29 Forever atlases on bag items, Deck, build 682cf86.
-- The eye is 23 by 19 on Forever (`C_Texture.GetAtlasInfo`), so it is drawn 14 by 12, centred on the corner.
+- The eye is 23 by 19 on Forever (`C_Texture.GetAtlasInfo`), so it keeps that shape at each mark's width, centred on the corner.
 - Each other mark is 14 by 14 at the button's scale, hanging 2 over the top-right corner, as Blizzard's check on an item icon hangs over its corner (`Blizzard_UIWidgets/Blizzard_UIWidgetTemplateBase.xml`).
 - A 1-unit black outline from four shifted copies keeps the mark readable on bright icons. Chosen from an in-game comparison on the Deck, build 71427.
 

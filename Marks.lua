@@ -1,5 +1,5 @@
--- Marks on bag, bank, merchant, quest reward, loot, mail and auction house items: the wardrobe icon for a look to learn, and with the option a check for an owned look, in the
--- item's top-right corner (docs/design.md, "Marks").
+-- Marks on bag, bank, merchant, quest reward, loot, mail and auction house items, in the item's top-right corner: the wardrobe icon
+-- for a look to learn, the eye for a look known from another item and the tick for an owned look, as "Mark Appearances" picks (docs/design.md, "Marks").
 local _, ns = ...
 
 local ATLAS = {
@@ -12,8 +12,8 @@ ns.MARKS_DEFAULT = "uncollected"
 local SHOWN_FROM = { [ns.STATE.LEARNABLE] = 1, [ns.STATE.OTHER_ITEM] = 2, [ns.STATE.HAVE] = 3 }
 local STOP = { uncollected = 1, other = 2, all = 3 }
 local MARK_SIZE = 14
--- The eye is 23 x 19 on Forever (C_Texture.GetAtlasInfo), so it keeps that shape in the corner.
-local SHAPE = { [ns.STATE.OTHER_ITEM] = { MARK_SIZE, 12 } }
+-- Height over width. The eye is 23 x 19 on Forever (C_Texture.GetAtlasInfo), so it keeps that shape in the corner.
+local ASPECT = { [ns.STATE.OTHER_ITEM] = 19 / 23 }
 -- An auction row's icon is 14 px (Shared/Blizzard_AuctionHouseTableBuilder.xml, AuctionHouseTableCellItemDisplayTemplate),
 -- so its mark is smaller, picked on the Mac (docs/design.md, "Hooks found so far").
 local SMALL_MARK_SIZE = 9
@@ -95,6 +95,7 @@ local function NewFrameMark(itemButton, parent, corner, size, overhang)
 	local mark = CreateFrame("Frame", nil, parent or holder)
 	mark:SetSize(size, size)
 	mark:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang)
+	mark.corner = corner or itemButton
 	mark.Outline = {}
 	mark.Icon = mark:CreateTexture(nil, "OVERLAY", nil, 3)
 	mark.Icon:SetAllPoints()
@@ -148,13 +149,13 @@ local function MarkButton(itemButton, link, parent, corner, small)
 		for _, shadow in ipairs(mark.Outline) do
 			shadow:SetAtlas(ATLAS[state])
 		end
-		if mark.onButton and not small then
-			local width, height = unpack(SHAPE[state] or { MARK_SIZE, MARK_SIZE })
-			mark.Icon:SetSize(width, height)
-			mark.Icon:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", OVERHANG, OVERHANG - (MARK_SIZE - height) / 2)
-			for _, shadow in ipairs(mark.Outline) do
-				shadow:SetSize(width, height)
-			end
+		local size, overhang = small and SMALL_MARK_SIZE or MARK_SIZE, small and SMALL_OVERHANG or OVERHANG
+		local height = size * (ASPECT[state] or 1)
+		local drawn = mark.onButton and mark.Icon or mark
+		drawn:SetSize(size, height)
+		drawn:SetPoint("TOPRIGHT", mark.corner or itemButton, "TOPRIGHT", overhang, overhang - (size - height) / 2)
+		for _, shadow in ipairs(mark.Outline) do
+			shadow:SetSize(size, height)
 		end
 	end
 	mark:Show()

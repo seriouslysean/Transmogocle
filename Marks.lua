@@ -379,6 +379,22 @@ local function MarkLootWindow()
 	--@end-debug@
 end
 
+-- A roll's item, on the mouse roll frames and the controller's Loot Rolls rows alike. Both draw it from
+-- GroupLootFrame_SetupItemDisplay (Mainline/GroupLootFrame.lua), which a row without a roll leaves early.
+local function MarkRoll(frame)
+	local link = frame.rollID and GetLootRollItemLink(frame.rollID) or nil
+	local state = MarkButton(frame.IconFrame, link, ON_BUTTON)
+	--@debug@
+	ns.toolkit:Trace(ns.module, "roll mark", "frame", (frame:GetName() or "row"), "item",
+		link and tostring(C_Item.GetItemInfoInstant(link)) or "none", "state", (tostring(state)))
+	--@end-debug@
+end
+
+-- The controller's rows are set up as they enter the list, which may be while the window is closed.
+local function MarkRollWindow()
+	GamepadGroupLootRollFrame.ScrollBox:ForEachFrame(MarkRoll)
+end
+
 -- The mail frames' buttons are fixed and named (Mainline/MailFrame.xml). An inbox row shows its first item's icon.
 -- GetInboxHeaderInfo's firstItemLink (Mainline/MailFrame.lua, InboxMixin:Update).
 local FIRST_ITEM_LINK = 15
@@ -592,6 +608,8 @@ function ns.InitMarks()
 	hooksecurefunc("MerchantFrame_UpdateMerchantInfo", MarkMerchantPage)
 	hooksecurefunc("MerchantFrame_UpdateBuybackInfo", MarkMerchantPage)
 	MerchantFrame:HookScript("OnHide", MarkMerchantPage)
+	hooksecurefunc("GroupLootFrame_SetupItemDisplay", MarkRoll)
+	GamepadGroupLootRollFrame:HookScript("OnShow", MarkRollWindow)
 	hooksecurefunc("QuestInfo_Display", MarkQuestRewards)
 	hooksecurefunc("QuestInfo_ShowRewards", MarkQuestRewards)
 	-- The quest log draws its rewards before it shows them (Mainline/QuestMapFrame.lua, QuestMapFrame_ShowQuestDetails).

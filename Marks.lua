@@ -48,6 +48,11 @@ for _, frame in ipairs(ContainerFrameContainer.ContainerFrames) do
 	table.insert(bagFrames, frame)
 end
 
+-- Enable Transmogocle off: every pass stops before reading an item. RefreshAll hid the marks when it changed.
+local function Off()
+	return ns.db.enabled == false
+end
+
 local function Hide(itemButton)
 	local mark = marks[itemButton]
 	if mark then
@@ -121,7 +126,7 @@ end
 
 -- small marks a list row's 14 px icon (docs/design.md, "Hooks found so far").
 local function MarkButton(itemButton, link, parent, corner, small)
-	local state = ns.db.enabled ~= false and itemButton:IsVisible() and ns.StateFor(link)
+	local state = itemButton:IsVisible() and ns.StateFor(link)
 	-- A choice saves its value only once changed, and a saved value no stop has reads as the default.
 	if not state or SHOWN_FROM[state] > (STOP[ns.db.marks] or STOP[ns.MARKS_DEFAULT]) then
 		Hide(itemButton)
@@ -155,6 +160,7 @@ local function MarkButton(itemButton, link, parent, corner, small)
 end
 
 local function MarkFrame(frame)
+	if Off() then return end
 	--@debug@
 	local started = debugprofilestop()
 	--@end-debug@
@@ -170,6 +176,7 @@ end
 local bankButtons = setmetatable({}, { __mode = "k" })
 
 local function MarkBankButton(itemButton)
+	if Off() then return end
 	bankButtons[itemButton] = true
 	MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBankTabID(), itemButton:GetContainerSlotID()))
 end
@@ -178,6 +185,7 @@ end
 -- (BankFrameTemplates.lua, GenerateAndPlaceOnePageOfItemButtons). Mark the whole page once it is drawn, and clear
 -- the marks of buttons the pool released on a tab change, a page change or a locked bank.
 local function MarkBankPage()
+	if Off() then return end
 	--@debug@
 	local started = debugprofilestop()
 	--@end-debug@
@@ -196,6 +204,7 @@ local merchantButtons = {}
 
 -- Blizzard redraws the merchant on every bag change, open or not (MerchantFrame.lua, MerchantFrame_OnEvent).
 local function MarkMerchantPage()
+	if Off() then return end
 	if not merchantButtons[1] then
 		for i = 1, math.max(MERCHANT_ITEMS_PER_PAGE, BUYBACK_ITEMS_PER_PAGE) do
 			merchantButtons[i] = _G["MerchantItem" .. i .. "ItemButton"]
@@ -301,6 +310,7 @@ end
 -- Every quest panel draws its rewards through QuestInfo_Display, and an item's data arriving redraws them through
 -- QuestInfo_ShowRewards (Mainline/QuestFrame.lua). A link is read as Blizzard's own click does (QuestInfoRewardItemMixin:OnClick).
 local function MarkQuestRewards()
+	if Off() then return end
 	Sweep(questButtons, true)
 	local rewardsFrame = QuestInfoFrame.rewardsFrame
 	if not rewardsFrame:IsVisible() then
@@ -345,6 +355,7 @@ end
 -- Blizzard opens and redraws the window from its own OnEvent (LootFrameMixin:OnEvent, LOOT_OPENED and slot events),
 -- and its scroll box hands out rows as they scroll into view.
 local function MarkLootWindow()
+	if Off() then return end
 	if not LootFrame:IsVisible() then
 		return
 	end
@@ -365,6 +376,7 @@ local rollItems = {}
 --@end-debug@
 
 local function MarkRoll(frame)
+	if Off() then return end
 	local link = frame.rollID and GetLootRollItemLink(frame.rollID)
 	local state = MarkButton(frame.IconFrame, link, ON_BUTTON)
 	--@debug@
@@ -380,6 +392,7 @@ local MOUSE_ROLL_FRAMES = { GroupLootFrame1, GroupLootFrame2, GroupLootFrame3, G
 -- Every roll shown, on both surfaces. Its trace also lists the rolls marked by the hook since the last pass. The gamepad list's rows are set up as they enter the list,
 -- which may be while its window is closed, so it is marked again when it opens.
 local function MarkRolls()
+	if Off() then return end
 	--@debug@
 	local started = debugprofilestop()
 	--@end-debug@
@@ -407,6 +420,7 @@ local inboxButtons, openMailButtons, sendMailButtons = {}, {}, {}
 
 -- One pass over the inbox page, the open letter and the send tab: a few dozen buttons, read from cached states.
 local function MarkMail()
+	if Off() then return end
 	if not inboxButtons[1] then
 		for i = 1, INBOXITEMS_TO_DISPLAY do
 			inboxButtons[i] = _G["MailItem" .. i .. "Button"]
@@ -461,6 +475,7 @@ local function MarkAuctionRow(row)
 end
 
 local function MarkAuctionLists()
+	if Off() then return end
 	Sweep(auctionCells, true)
 	--@debug@
 	local started = debugprofilestop()
@@ -478,6 +493,7 @@ end
 
 -- The large item buttons: the item to buy, the item to sell, and the selected own auction.
 local function MarkAuctionDisplay(display)
+	if Off() then return end
 	MarkButton(display.ItemButton, display:IsVisible() and display:GetItemLink() or nil)
 end
 

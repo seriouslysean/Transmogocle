@@ -52,8 +52,9 @@ Decision 0037's form, as Omniadjustor's marks do it (`Omniadjustor/Marks.lua`).
 - A mark the game calls visible but nobody sees: test one build at `TOOLTIP` strata first. Drawn under something shows there. Not drawn at all does not.
 - Give a mark no mouse script, so smart navigation never treats it as a button (`Blizzard_GamepadSmartNavigation/Utility.lua`, `SmartNavigation_CanFocusFrame`).
 - A mark does not hide with its button, because its parent is ours. Each surface names its hide trigger below. A sweep hides any mark whose button is not `IsVisible`, as Omniadjustor does.
-- On the loot window: the mark as five textures the item button itself draws, Blizzard's form for an item overlay (`Blizzard_ItemButton`, `IconOverlay`). They hide, clip and layer with the button. Smart navigation hooks `CreateFrame` only (`SmartNavigation.lua:260`), not `CreateTexture`.
+- On the loot window and the bags: the mark as five textures the item button itself draws, Blizzard's form for an item overlay (`Blizzard_ItemButton`, `IconOverlay`). They hide, clip and layer with the button. Smart navigation hooks `CreateFrame` only (`SmartNavigation.lua:260`), not `CreateTexture`.
   - Deck, 2026-12-18, build 227fe36: marks made and seen in the loot window, d-pad moves through its rows, no blocked action. A mark first made in combat is not tested yet.
+  - Bags, Deck, 2026-12-19, build a036037, only Transmogocle enabled: marks seen in the combined backpack, d-pad moves through it, marks shown with the bags opened in combat, and a sword looted in combat marked owned in its new slot. `tools/deck-smoke.sh` exit 0. The loot window does not open over the bags on the Deck, so drawing over them is untested and moot for a mark on the button.
   - Each surface moves to it one at a time, and the strata rule, clips and sweeps it no longer needs go.
 - The pool stays in Transmogocle until it works on the Deck. The kit then takes the shared part in one pull request, with Omniadjustor moving to it (games-wow-kit, 2026-12-16).
 

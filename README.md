@@ -1,10 +1,45 @@
 # Transmogocle
 
-A WoW Forever addon. Marks items whose appearance you have or can learn.
+[![CurseForge](https://img.shields.io/badge/CurseForge-Transmogocle-F16436?logo=curseforge&logoColor=white)](https://www.curseforge.com/wow/addons/transmogocle)
+[![Version](https://img.shields.io/github/v/tag/seriouslysean/Transmogocle?label=version&sort=semver)](https://github.com/seriouslysean/Transmogocle/releases)
+[![GitHub stars](https://img.shields.io/github/stars/seriouslysean/Transmogocle?style=social)](https://github.com/seriouslysean/Transmogocle)
 
-Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit).
+<Brief description>
+
+![<Main image>](docs/media/main.png)
+
+<details>
+<summary>More images</summary>
+
+![<Image 1>](docs/media/1-<name>.png)
+![<Image 2>](docs/media/2-<name>.png)
+
+</details>
+
+> The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!
+>
+> <Story>
+
+## Features
+
+<Features>
+
+## Settings
+
+- **Enable Transmogocle**: Turns Transmogocle on or off.
+- **Mark Appearances**: Choose which appearances get a mark on items.
+  - **Uncollected**: Marks appearances you haven't collected.
+  - **Other Items Too**: Also marks ones from another item, which add nothing new.
+  - **All**: Also marks ones collected from this item.
 
 ## Install
 
-No release yet.
+Get it from [CurseForge](https://www.curseforge.com/wow/addons/transmogocle), or download the latest [release](https://github.com/seriouslysean/Transmogocle/releases) and put the `Transmogocle` folder in the game's `Interface/AddOns` folder.
 
+## Bugs, Suggestions?
+
+Open an issue on [GitHub](https://github.com/seriouslysean/Transmogocle/issues) and attach your log.
+
+`_forever_\WTF\Account\<account>\SavedVariables\Transmogocle.lua`
+
+Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit).

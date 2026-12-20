@@ -518,7 +518,65 @@ local function CollectionChanged()
 end
 
 
+--@debug@
+-- Layer probe: tiles 1 to 8, one per strata from BACKGROUND to TOOLTIP, inside a window's top edge at a mark's
+-- frame level. The lowest number still showing is the lowest strata a mark needs to draw above that window.
+local PROBE_STRATA = { "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP" }
+local PROBE_TILE, PROBE_GAP = 14, 2
+local PROBE_WINDOWS = { "GroupLootFrame1", "GroupLootFrame2", "GroupLootFrame3", "GroupLootFrame4",
+	"GamepadGroupLootRollFrame", "GroupLootHistoryFrame" }
+local probes = {}
+
+local function ShowProbe(window)
+	local tiles = probes[window]
+	if not tiles then
+		tiles = {}
+		for index, strata in ipairs(PROBE_STRATA) do
+			local tile = CreateFrame("Frame", nil, holder)
+			tile:SetSize(PROBE_TILE, PROBE_TILE)
+			tile:SetPoint("TOPLEFT", window, "TOPLEFT", 4 + (index - 1) * (PROBE_TILE + PROBE_GAP), -4)
+			tile:SetFrameStrata(strata)
+			tile:EnableMouse(false)
+			local back = tile:CreateTexture(nil, "BACKGROUND")
+			back:SetAllPoints()
+			back:SetColorTexture(0, 0, 0, 0.85)
+			local number = tile:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+			number:SetPoint("CENTER")
+			number:SetText(index)
+			tiles[index] = tile
+		end
+		probes[window] = tiles
+	end
+	for _, tile in ipairs(tiles) do
+		tile:SetScale(window:GetEffectiveScale() / holder:GetEffectiveScale())
+		tile:SetFrameLevel(window:GetFrameLevel() + OVERLAY_LEVELS)
+		tile:Show()
+	end
+	ns.toolkit:Trace(ns.module, "layer probe", "frame", window:GetName(), "strata", window:GetFrameStrata(),
+		"level", window:GetFrameLevel(), "toplevel", window.IsToplevel and window:IsToplevel() or "?")
+end
+
+local function HideProbe(window)
+	for _, tile in ipairs(probes[window] or {}) do
+		tile:Hide()
+	end
+end
+
+local function StartLayerProbe()
+	for _, name in ipairs(PROBE_WINDOWS) do
+		local window = _G[name]
+		if window then
+			window:HookScript("OnShow", ShowProbe)
+			window:HookScript("OnHide", HideProbe)
+		end
+	end
+end
+--@end-debug@
+
 function ns.InitMarks()
+	--@debug@
+	StartLayerProbe()
+	--@end-debug@
 	-- Each frame copies its mixin's methods when it is made, so the hook goes on every frame (docs/game.md, "Bags").
 	for _, frame in ipairs(bagFrames) do
 		hooksecurefunc(frame, "UpdateItems", MarkFrame)

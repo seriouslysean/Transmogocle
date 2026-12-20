@@ -159,21 +159,13 @@ end
 
 local function MarkFrame(frame)
 	--@debug@
-	local started, reads, created, buttons = debugprofilestop(), ns.reads or 0, ns.created or 0, 0
+	local started = debugprofilestop()
 	--@end-debug@
 	for _, itemButton in frame:EnumerateValidItems() do
 		MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID()), ON_BUTTON)
-		--@debug@
-		buttons = buttons + 1
-		--@end-debug@
 	end
 	--@debug@
 	ns.toolkit:Time(ns.module, "bag marks", started)
-	local ms = debugprofilestop() - started
-	if ms >= 4 then
-		ns.toolkit:Trace(ns.module, "bag marks slow", "ms", ("%.1f"):format(ms), "frame", (frame:GetName()),
-			"buttons", buttons, "reads", (ns.reads or 0) - reads, "created", (ns.created or 0) - created)
-	end
 	--@end-debug@
 end
 

@@ -110,6 +110,7 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 
 - Mark on the surface's own update and the events above only. No `OnUpdate`, no timer.
 - Cache the item link's appearance IDs, so a bag update asks `GetItemInfo` once per item.
+- A bag's first open after login is a one-off within one display frame (16 ms, kit rules, "Performance"). The combined backpack, 78 buttons, 13 state reads and 14 marks made: 4.3 to 5.2 ms. Later opens average 1.3 ms. Deck, 2026-12-20, builds 872cbe6 and ba17846.
 - Cache each state by `itemModifiedAppearanceID`. Whether a look is had from another item depends on the whole appearance, so `TRANSMOG_COLLECTION_SOURCE_ADDED` and `TRANSMOG_COLLECTION_SOURCE_REMOVED` wipe the whole state cache and redraw the shown marks (`TransmogDocumentation.lua`).
 - `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE` wipe the same caches.
 - Measure the first bank open and a full merchant page on the Deck. No frame of Transmogocle's goes over 5 ms (decision 0003).

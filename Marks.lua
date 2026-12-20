@@ -4,12 +4,14 @@ local _, ns = ...
 
 local ATLAS = {
 	[ns.STATE.HAVE] = "common-icon-checkmark",
-	[ns.STATE.OTHER_ITEM] = "QuestLog-icon-shrink", -- test: the quest log header's minus
+	[ns.STATE.OTHER_ITEM] = "common-button-list-minus", -- test: the quest log header's collapse minus
 	[ns.STATE.LEARNABLE] = "lootroll-icon-transmog",
 }
 -- Owned looks are marked only with the option on.
 local OWNED = { [ns.STATE.HAVE] = true, [ns.STATE.OTHER_ITEM] = true }
 local MARK_SIZE = 14
+-- test: the collapse minus is a 13 x 4 bar, so it keeps its shape and sits mid-corner.
+local BAR = { [ns.STATE.OTHER_ITEM] = { MARK_SIZE, 5 } }
 -- An auction row's icon is 14 px (Shared/Blizzard_AuctionHouseTableBuilder.xml, AuctionHouseTableCellItemDisplayTemplate),
 -- so its mark is smaller, picked on the Mac (docs/design.md, "Hooks found so far").
 local SMALL_MARK_SIZE = 9
@@ -142,6 +144,14 @@ local function MarkButton(itemButton, link, parent, corner, small)
 		mark.Icon:SetAtlas(ATLAS[state])
 		for _, shadow in ipairs(mark.Outline) do
 			shadow:SetAtlas(ATLAS[state])
+		end
+		if mark.onButton and not small then
+			local width, height = unpack(BAR[state] or { MARK_SIZE, MARK_SIZE })
+			mark.Icon:SetSize(width, height)
+			mark.Icon:SetPoint("TOPRIGHT", itemButton, "TOPRIGHT", OVERHANG, OVERHANG - (MARK_SIZE - height) / 2)
+			for _, shadow in ipairs(mark.Outline) do
+				shadow:SetSize(width, height)
+			end
 		end
 	end
 	mark:Show()

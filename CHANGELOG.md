@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.1.0-beta.2 (2026-12-20)
+
+### Added
+
+- Mark items in the professions window, on the recipe and in the recipe list
+
+### Changed
+
+- Draw the bank's marks on the item itself, like the bags
+- Shorten the Enable tooltip to "Turns the marks on or off."
+
 ## v0.1.0-beta.1 (2026-12-20)
 
 ### Added

@@ -29,7 +29,7 @@
 - **Enable Transmogocle**: Turns Transmogocle on or off.
 - **Mark Appearances**: Choose which appearances get a mark on items.
   - **Uncollected**: Marks appearances you haven't collected.
-  - **Other Items Too**: Also marks ones from another item, which add nothing new.
+  - **Shared Appearances**: Also marks items that share an appearance you've collected.
   - **All**: Also marks ones collected from this item.
 
 ## Install

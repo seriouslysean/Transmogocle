@@ -14,8 +14,8 @@ function ns.InitSettings()
 			{ kind = "choice", key = "marks", label = L["Mark Appearances"], default = ns.MARKS_DEFAULT,
 				tooltip = L["Choose which appearances get a mark on items."], onChange = ns.RefreshMarks, values = {
 					{ value = ns.MARK_STOPS[1], label = HOUSING_CATALOG_FILTERS_UNCOLLECTED, description = L["Marks appearances you haven't collected."] },
-					{ value = ns.MARK_STOPS[2], label = L["Other Items Too"],
-						description = L["Also marks ones from another item, which add nothing new."] },
+					{ value = ns.MARK_STOPS[2], label = L["Shared Appearances"],
+						description = L["Also marks items that share an appearance you've collected."] },
 					{ value = ns.MARK_STOPS[3], label = ALL, description = L["Also marks ones collected from this item."] },
 				} },
 		} },

@@ -10,7 +10,7 @@ function ns.InitSettings()
 	toolkit:BuildOptions(module, ns.db, {
 		{ place = "lead", rows = {
 			{ kind = "checkbox", key = "enabled", label = L["Enable Transmogocle"], default = true,
-				tooltip = L["Shows Transmogocle's marks on items. Disabling this hides them and stops all checks."], onChange = ns.RefreshMarks },
+				tooltip = L["Turns the marks on or off."], onChange = ns.RefreshMarks },
 			{ kind = "choice", key = "marks", label = L["Mark Appearances"], default = ns.MARKS_DEFAULT,
 				tooltip = L["Choose which appearances get a mark on items."], onChange = ns.RefreshMarks, values = {
 					{ value = ns.MARK_STOPS[1], label = HOUSING_CATALOG_FILTERS_UNCOLLECTED, description = L["Marks appearances you haven't collected."] },

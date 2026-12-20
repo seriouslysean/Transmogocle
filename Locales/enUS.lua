@@ -1,7 +1,7 @@
 local addonName = ...
 local L = LibStub("AceLocale-3.0"):NewLocale(addonName, "enUS", true)
 L["Enable Transmogocle"] = true
-L["Shows Transmogocle's marks on items. Disabling this hides them and stops all checks."] = true
+L["Turns the marks on or off."] = true
 L["Mark Appearances"] = true
 L["Choose which appearances get a mark on items."] = true
 L["Marks appearances you haven't collected."] = true

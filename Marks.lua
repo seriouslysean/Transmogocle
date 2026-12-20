@@ -4,7 +4,7 @@ local _, ns = ...
 
 local ATLAS = {
 	[ns.STATE.HAVE] = "common-icon-checkmark",
-	[ns.STATE.OTHER_ITEM] = "questlog-icon-ticksquare", -- test: the quest log ticked box beside the green check
+	[ns.STATE.OTHER_ITEM] = "common-icon-minus", -- test: a dash from the green check's set
 	[ns.STATE.LEARNABLE] = "lootroll-icon-transmog",
 }
 -- Owned looks are marked only with the option on.

@@ -24,16 +24,16 @@ Can't remember which looks you've already collected? Transmogocle spots the ones
 
 ## Features
 
-- Marks items with an appearance you haven't collected, in your bags, the bank, loot and rolls, vendors, quest rewards, mail and the auction house.
-- Set "Mark Appearances" to also mark Shared Appearances, or All.
+- Marks items with an appearance you haven't collected, in your bags, the bank, loot and rolls, vendors, quest rewards, mail, the auction house and the professions window
+- Set "Mark Appearances" to also mark Shared Appearances, or All
 
 ## Settings
 
-- **Enable Transmogocle**: Shows Transmogocle's marks on items. Disabling this hides them and stops all checks.
-- **Mark Appearances**: Choose which appearances get a mark on items.
-  - **Uncollected**: Marks appearances you haven't collected.
-  - **Shared Appearances**: Also marks items that share an appearance you've collected.
-  - **All**: Also marks ones collected from this item.
+- **Enable Transmogocle** turns the marks on or off
+- **Mark Appearances** chooses which appearances get a mark on items
+  - **Uncollected** marks appearances you haven't collected
+  - **Shared Appearances** also marks items that share an appearance you've collected
+  - **All** also marks ones collected from this item
 
 ## Install
 

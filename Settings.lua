@@ -10,13 +10,13 @@ function ns.InitSettings()
 	toolkit:BuildOptions(module, ns.db, {
 		{ place = "lead", rows = {
 			{ kind = "checkbox", key = "enabled", label = L["Enable Transmogocle"], default = true,
-				tooltip = L["Turns the marks on or off."], onChange = ns.RefreshMarks },
+				tooltip = L["Display marks on items with appearances you haven't collected."], onChange = ns.RefreshMarks },
 			{ kind = "choice", key = "marks", label = L["Mark Appearances"], default = ns.MARKS_DEFAULT,
-				tooltip = L["Choose which appearances get a mark on items."], onChange = ns.RefreshMarks, values = {
-					{ value = ns.MARK_STOPS[1], label = HOUSING_CATALOG_FILTERS_UNCOLLECTED, description = L["Marks appearances you haven't collected."] },
+				tooltip = L["Controls which appearances are marked on items."], onChange = ns.RefreshMarks, values = {
+					{ value = ns.MARK_STOPS[1], label = HOUSING_CATALOG_FILTERS_UNCOLLECTED, description = L["Only mark appearances you haven't collected."] },
 					{ value = ns.MARK_STOPS[2], label = L["Shared Appearances"],
-						description = L["Also marks items that share an appearance you've collected."] },
-					{ value = ns.MARK_STOPS[3], label = ALL, description = L["Also marks ones collected from this item."] },
+						description = L["Mark appearances you haven't collected, and items that share an appearance you've collected."] },
+					{ value = ns.MARK_STOPS[3], label = ALL, description = L["Mark all appearances, including those you've collected."] },
 				} },
 		} },
 	})

@@ -13,4 +13,5 @@ ignore:
   - scripts
   - tests
   - tools
+  - Troubleshooting.lua
   - Libs/JigBoltgripToolkit/tests

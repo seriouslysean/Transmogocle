@@ -24,20 +24,6 @@ local SMALL_OVERHANG = 1
 local OVERHANG = 2
 -- Four black copies one unit off each diagonal make the outline.
 local OUTLINE = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }
--- A toplevel window raised as it opens draws over a mark in its own strata at any level: bags in MEDIUM
--- (Mainline/ContainerFrame.xml), and the loot window in HIGH (Mainline/LootFrame.xml), seen on the Mac with marks at a
--- higher level than the window. A mark draws one strata above its item's, from the client's strata order.
-local STRATA_ABOVE = {
-	BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG", DIALOG = "FULLSCREEN",
-	FULLSCREEN = "FULLSCREEN_DIALOG", FULLSCREEN_DIALOG = "TOOLTIP", TOOLTIP = "TOOLTIP",
-}
--- Above the item button's own textures, cooldown and count.
-local OVERLAY_LEVELS = 5
-
--- Our own frames, anchored over Blizzard's item buttons, under the holder or a clip frame of our own. A frame made with a Blizzard parent sets off smart
--- navigation's refresh from addon code, which the game refuses (docs/design.md, "Frames").
-local holder = CreateFrame("Frame", nil, UIParent)
-
 -- Per Blizzard item button, kept here and never as a field on their frame.
 local marks = setmetatable({}, { __mode = "k" })
 
@@ -54,36 +40,29 @@ local function Off()
 	return ns.db.enabled == false
 end
 
+-- Only this file shows or hides a mark, so mark.on is always what the player sees.
 local function Hide(itemButton)
 	local mark = marks[itemButton]
-	if mark then
+	if mark and mark.on then
+		mark.on = false
 		mark:Hide()
 	end
 end
 
--- Hides the marks of buttons that are gone, or of every button once their window closes.
-local function Sweep(buttons, open)
-	for itemButton in pairs(buttons) do
-		if not (open and itemButton:IsVisible()) then
-			Hide(itemButton)
-		end
-	end
-end
-
 -- Textures the item button draws itself, Blizzard's form for an item overlay
--- (Blizzard_ItemButton, IconOverlay). Smart navigation hooks CreateFrame only (SmartNavigation.lua).
-local ON_BUTTON = {}
-local ButtonMark = {}
-ButtonMark.__index = ButtonMark
+-- (Blizzard_ItemButton, IconOverlay). They hide, clip, fade and layer with it. Smart navigation hooks CreateFrame only
+-- (SmartNavigation.lua).
+local MarkMixin = {}
+MarkMixin.__index = MarkMixin
 
-function ButtonMark:Show()
+function MarkMixin:Show()
 	self.Icon:Show()
 	for _, shadow in ipairs(self.Outline) do
 		shadow:Show()
 	end
 end
 
-function ButtonMark:Hide()
+function MarkMixin:Hide()
 	self.Icon:Hide()
 	for _, shadow in ipairs(self.Outline) do
 		shadow:Hide()
@@ -91,32 +70,16 @@ function ButtonMark:Hide()
 end
 
 -- MarkButton sizes and places a mark on its first state.
-local function NewButtonMark(itemButton)
-	local mark = setmetatable({ onButton = true, Outline = {} }, ButtonMark)
-	mark.Icon = itemButton:CreateTexture(nil, "OVERLAY", nil, 7)
-	return mark, itemButton, 6
-end
-
-local function NewFrameMark(parent)
-	local mark = CreateFrame("Frame", nil, parent or holder)
-	mark.Outline = {}
-	mark.Icon = mark:CreateTexture(nil, "OVERLAY", nil, 3)
-	mark.Icon:SetAllPoints()
-	return mark, mark, 1
-end
-
-local function Mark(itemButton, parent)
+local function MarkOf(itemButton)
 	local mark = marks[itemButton]
 	if not mark then
-		local drawer, outlineLevel
-		if parent == ON_BUTTON then
-			mark, drawer, outlineLevel = NewButtonMark(itemButton)
-		else
-			mark, drawer, outlineLevel = NewFrameMark(parent)
-		end
+		mark = setmetatable({ Outline = {} }, MarkMixin)
+		mark.Icon = itemButton:CreateTexture(nil, "OVERLAY", nil, 7)
+		-- Tied to two corners, so each copy takes the icon's size.
 		for index, shift in ipairs(OUTLINE) do
-			local shadow = drawer:CreateTexture(nil, "OVERLAY", nil, outlineLevel)
-			shadow:SetPoint("CENTER", mark.Icon, "CENTER", shift[1], shift[2])
+			local shadow = itemButton:CreateTexture(nil, "OVERLAY", nil, 6)
+			shadow:SetPoint("TOPLEFT", mark.Icon, "TOPLEFT", shift[1], shift[2])
+			shadow:SetPoint("BOTTOMRIGHT", mark.Icon, "BOTTOMRIGHT", shift[1], shift[2])
 			shadow:SetVertexColor(0, 0, 0)
 			mark.Outline[index] = shadow
 		end
@@ -125,12 +88,13 @@ local function Mark(itemButton, parent)
 	return mark
 end
 
--- A shown item whose data the game has not loaded yet, so item data arriving is worth a redraw.
+-- An item whose data the game has not loaded yet, so item data arriving is worth a redraw.
 local waitingForData = false
 
--- small marks a list row's 14 px icon (docs/design.md, "Hooks found so far").
-local function MarkButton(itemButton, link, parent, corner, small, rowPoint)
-	local state = itemButton:IsVisible() and ns.StateFor(link)
+-- item is a link or an item ID, which read the same look. corner is the region the mark sits on, when not the button.
+-- small marks a list row's 14 px icon, and rowPoint places a mark in a row (docs/design.md, "Hooks found so far").
+local function MarkButton(itemButton, item, corner, small, rowPoint)
+	local state = ns.StateFor(item)
 	if state == nil then
 		waitingForData = true
 	end
@@ -139,13 +103,7 @@ local function MarkButton(itemButton, link, parent, corner, small, rowPoint)
 		Hide(itemButton)
 		return state
 	end
-	local mark = Mark(itemButton, parent)
-	if not mark.onButton then
-		-- Blizzard scales bag frames down to fit the screen, and the mark's parent is not the bag.
-		mark:SetScale(itemButton:GetEffectiveScale() / mark:GetParent():GetEffectiveScale())
-		mark:SetFrameStrata(STRATA_ABOVE[itemButton:GetFrameStrata()])
-		mark:SetFrameLevel(itemButton:GetFrameLevel() + OVERLAY_LEVELS)
-	end
+	local mark = MarkOf(itemButton)
 	-- A redraw mostly finds the same state, so the five atlas sets run only on a change.
 	if mark.state ~= state then
 		mark.state = state
@@ -155,20 +113,20 @@ local function MarkButton(itemButton, link, parent, corner, small, rowPoint)
 		end
 		local size, overhang = small and SMALL_MARK_SIZE or MARK_SIZE, small and SMALL_OVERHANG or OVERHANG
 		local height = size * (ASPECT[state] or 1)
-		local drawn = mark.onButton and mark.Icon or mark
-		drawn:SetSize(size, height)
+		mark.Icon:SetSize(size, height)
 		if not rowPoint then
-			drawn:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang - (size - height) / 2)
-		end
-		for _, shadow in ipairs(mark.Outline) do
-			shadow:SetSize(size, height)
+			mark.Icon:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang - (size - height) / 2)
 		end
 	end
 	-- A pooled row can gain or lose its lock without changing the mark (Blizzard_ProfessionsRecipeList.lua).
-	if rowPoint then
+	if rowPoint and mark.corner ~= corner then
+		mark.corner = corner
 		mark.Icon:SetPoint("RIGHT", corner, rowPoint)
 	end
-	mark:Show()
+	if not mark.on then
+		mark.on = true
+		mark:Show()
+	end
 	return state
 end
 
@@ -178,37 +136,18 @@ local function MarkFrame(frame)
 	local started = debugprofilestop()
 	--@end-debug@
 	for _, itemButton in frame:EnumerateValidItems() do
-		MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBagID(), itemButton:GetID()), ON_BUTTON)
+		MarkButton(itemButton, C_Container.GetContainerItemID(itemButton:GetBagID(), itemButton:GetID()))
 	end
 	--@debug@
 	ns.toolkit:Time(ns.module, "bag marks", started)
 	--@end-debug@
 end
 
--- Bank buttons come from a pool and refresh one at a time (Mainline/BankFrameTemplates.lua, BankPanelItemButtonMixin).
-local bankButtons = setmetatable({}, { __mode = "k" })
-
+-- Bank buttons come from a pool. A page draw refreshes each one as it sets it up, and a changed slot refreshes its own
+-- (Mainline/BankFrameTemplates.lua, BankPanelItemButtonMixin:Init and Refresh).
 local function MarkBankButton(itemButton)
 	if Off() then return end
-	bankButtons[itemButton] = true
-	MarkButton(itemButton, C_Container.GetContainerItemLink(itemButton:GetBankTabID(), itemButton:GetContainerSlotID()), ON_BUTTON)
-end
-
--- A page is drawn by setting each button up before showing it, so the per-button hook sees it hidden
--- (BankFrameTemplates.lua, GenerateAndPlaceOnePageOfItemButtons). Mark the whole page once it is drawn, and clear
--- the marks of buttons the pool released on a tab change, a page change or a locked bank.
-local function MarkBankPage()
-	if Off() then return end
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
-	Sweep(bankButtons, true)
-	for itemButton in BankPanel:EnumerateValidItems() do
-		MarkBankButton(itemButton)
-	end
-	--@debug@
-	ns.toolkit:Time(ns.module, "bank marks", started)
-	--@end-debug@
+	MarkButton(itemButton, C_Container.GetContainerItemID(itemButton:GetBankTabID(), itemButton:GetContainerSlotID()))
 end
 
 -- The merchant's buttons are fixed and named, and one draw fills a whole page (Mainline/MerchantFrame.lua).
@@ -217,114 +156,37 @@ local merchantButtons = {}
 
 -- Blizzard redraws the merchant on every bag change, open or not (MerchantFrame.lua, MerchantFrame_OnEvent).
 local function MarkMerchantPage()
-	if Off() then return end
+	if Off() or not MerchantFrame:IsVisible() then return end
 	if not merchantButtons[1] then
 		for i = 1, math.max(MERCHANT_ITEMS_PER_PAGE, BUYBACK_ITEMS_PER_PAGE) do
 			merchantButtons[i] = _G["MerchantItem" .. i .. "ItemButton"]
 		end
 	end
-	if not MerchantFrame:IsVisible() then
-		for _, itemButton in ipairs(merchantButtons) do
-			Hide(itemButton)
-		end
-		Hide(MerchantBuyBackItemItemButton)
-		return
-	end
 	--@debug@
 	local started = debugprofilestop()
 	--@end-debug@
-	local buyback = MerchantFrame.selectedTab ~= 1
+	local buyback, sold = MerchantFrame.selectedTab ~= 1, GetNumBuybackItems()
 	for i, itemButton in ipairs(merchantButtons) do
-		local link
+		local item
 		if buyback then
-			link = GetBuybackItemLink(i)
+			item = i <= sold and C_MerchantFrame.GetBuybackItemID(i) or nil
 		elseif i <= MERCHANT_ITEMS_PER_PAGE then
-			link = GetMerchantItemLink((MerchantFrame.page - 1) * MERCHANT_ITEMS_PER_PAGE + i)
+			-- A link, as a vendor can sell a currency, whose ID could pass for an item's.
+			item = GetMerchantItemLink((MerchantFrame.page - 1) * MERCHANT_ITEMS_PER_PAGE + i)
 		end
-		MarkButton(itemButton, link)
+		MarkButton(itemButton, item)
 	end
 	-- The newest sale, shown beside the merchant's own page.
-	MarkButton(MerchantBuyBackItemItemButton, not buyback and GetBuybackItemLink(GetNumBuybackItems()) or nil)
+	MarkButton(MerchantBuyBackItemItemButton, not buyback and sold > 0 and C_MerchantFrame.GetBuybackItemID(sold) or nil)
 	--@debug@
 	ns.toolkit:Time(ns.module, "merchant marks", started)
 	--@end-debug@
-end
-
--- Quest rewards and auction rows sit in areas that clip them. Our own frame over that area clips their marks the same way.
-local clips = setmetatable({}, { __mode = "k" })
-local questButtons = setmetatable({}, { __mode = "k" })
-
-local function ClipOf(frame)
-	local clip = clips[frame]
-	if not clip then
-		clip = CreateFrame("Frame", nil, UIParent)
-		clip:SetClipsChildren(true)
-		-- Our own fade, as Blizzard's fade list is theirs to write (Blizzard_SharedXML/Shared/Frame/UIFrameFade.lua).
-		clip.FadeIn = clip:CreateAnimationGroup()
-		clip.FadeIn:SetToFinalAlpha(true)
-		local alpha = clip.FadeIn:CreateAnimation("Alpha")
-		alpha:SetFromAlpha(0)
-		alpha:SetToAlpha(1)
-		alpha:SetDuration(QUESTINFO_FADE_IN)
-		clips[frame] = clip
-	end
-	return clip
-end
-
--- The clip covers the nearest area above the frame that clips what it holds.
-local function ClipFor(frame)
-	local clip = ClipOf(frame)
-	-- A frame can show before it is placed in a clipping area, as quest rewards do (Mainline/QuestInfo.lua, QuestInfo_Display).
-	local area = frame:GetParent()
-	while area and not (area:IsObjectType("ScrollFrame") or area:DoesClipChildren()) do
-		area = area:GetParent()
-	end
-	if not area then
-		return nil
-	end
-	clip:ClearAllPoints()
-	clip:SetAllPoints(area)
-	clip:SetFrameStrata(STRATA_ABOVE[frame:GetFrameStrata()])
-	return clip
-end
-
--- The quest giver's rewards wait unseen while the quest text writes itself, then fade in (Mainline/QuestFrame.lua,
--- QuestFrameDetailPanel_OnShow and QuestFrameRewardPanel_OnShow). Their marks follow.
-local function HoldsRewards(parent)
-	return QuestInfoRewardsFrame:GetParent() == parent
-end
-
-local function HideQuestMarks(parent)
-	if HoldsRewards(parent) then
-		ClipOf(QuestInfoRewardsFrame).FadeIn:Stop()
-		ClipOf(QuestInfoRewardsFrame):SetAlpha(0)
-	end
-end
-
-local function ShowQuestMarks(parent)
-	if HoldsRewards(parent) then
-		ClipOf(QuestInfoRewardsFrame).FadeIn:Stop()
-		ClipOf(QuestInfoRewardsFrame):SetAlpha(1)
-	end
-end
-
-local function FadeInQuestMarks(parent)
-	if HoldsRewards(parent) then
-		ClipOf(QuestInfoRewardsFrame).FadeIn:Restart()
-	end
-end
-
-local function FadeInRewardPanelMarks()
-	if QuestRewardScrollChildFrame:GetAlpha() == 0 then
-		FadeInQuestMarks(QuestRewardScrollChildFrame)
-	end
 end
 
 -- Every quest panel draws its rewards through QuestInfo_Display, and an item's data arriving redraws them through
 -- QuestInfo_ShowRewards (Mainline/QuestFrame.lua). A link is read as Blizzard's own click does (QuestInfoRewardItemMixin:OnClick).
 local function MarkQuestRewards()
 	if Off() then return end
-	Sweep(questButtons, true)
 	local rewardsFrame = QuestInfoFrame.rewardsFrame
 	if not rewardsFrame:IsVisible() then
 		return
@@ -332,14 +194,9 @@ local function MarkQuestRewards()
 	--@debug@
 	local started = debugprofilestop()
 	--@end-debug@
-	local clip = ClipFor(rewardsFrame)
-	if not clip then
-		return
-	end
 	for _, itemButton in ipairs(rewardsFrame.RewardButtons) do
-		questButtons[itemButton] = true
 		local link
-		if itemButton.objectType == "item" then
+		if itemButton.objectType == "item" and itemButton:IsShown() then
 			if QuestInfoFrame.questLog then
 				link = GetQuestLogItemLink(itemButton.type, itemButton:GetID())
 			else
@@ -347,7 +204,7 @@ local function MarkQuestRewards()
 			end
 		end
 		-- A reward button is its icon and its name plate side by side (Mainline/QuestInfo.xml, LargeItemButtonTemplate).
-		MarkButton(itemButton, link, clip, itemButton.Icon)
+		MarkButton(itemButton, link, itemButton.Icon)
 	end
 	--@debug@
 	ns.toolkit:Time(ns.module, "quest marks", started)
@@ -361,17 +218,14 @@ local function MarkLootRow(row)
 	if itemButton then
 		local slot = row:GetSlotIndex()
 		local link = GetLootSlotType(slot) == Enum.LootSlotType.Item and GetLootSlotLink(slot) or nil
-		MarkButton(itemButton, link, ON_BUTTON)
+		MarkButton(itemButton, link)
 	end
 end
 
--- Blizzard opens and redraws the window from its own OnEvent (LootFrameMixin:OnEvent, LOOT_OPENED and slot events),
--- and its scroll box hands out rows as they scroll into view.
+-- Blizzard fills the scroll box as the window opens, before it shows it, and the box hands out rows as they scroll into
+-- view. A changed slot redraws its row alone (LootFrameMixin:OnEvent).
 local function MarkLootWindow()
 	if Off() then return end
-	if not LootFrame:IsVisible() then
-		return
-	end
 	--@debug@
 	local started = debugprofilestop()
 	--@end-debug@
@@ -391,7 +245,7 @@ local rollItems = {}
 local function MarkRoll(frame)
 	if Off() then return end
 	local link = frame.rollID and GetLootRollItemLink(frame.rollID)
-	local state = MarkButton(frame.IconFrame, link, ON_BUTTON)
+	local state = MarkButton(frame.IconFrame, link)
 	--@debug@
 	if link and frame.IconFrame:IsVisible() then
 		table.insert(rollItems, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
@@ -426,79 +280,81 @@ local function MarkRolls()
 	--@end-debug@
 end
 
--- The mail frames' buttons are fixed and named (Mainline/MailFrame.xml). An inbox row shows its first item's icon.
--- GetInboxHeaderInfo's firstItemLink (Mainline/MailFrame.lua, InboxMixin:Update).
+-- The mail frames' buttons are fixed and named (Blizzard_MailFrame/MailFrame.xml). An inbox row shows its first item's icon.
+-- GetInboxHeaderInfo's firstItemLink (Blizzard_MailFrame/MailFrame.lua, InboxMixin:Update).
 local FIRST_ITEM_LINK = 15
-local inboxButtons, openMailButtons, sendMailButtons = {}, {}, {}
+local inboxButtons = {}
 
--- One pass over the inbox page, the open letter and the send tab: a few dozen buttons, read from cached states.
-local function MarkMail()
+local function MarkInbox()
 	if Off() then return end
 	if not inboxButtons[1] then
 		for i = 1, INBOXITEMS_TO_DISPLAY do
 			inboxButtons[i] = _G["MailItem" .. i .. "Button"]
 		end
-		for i = 1, ATTACHMENTS_MAX_RECEIVE do
-			openMailButtons[i] = OpenMailFrame.OpenMailAttachments[i]
-		end
-		for i = 1, ATTACHMENTS_MAX_SEND do
-			sendMailButtons[i] = SendMailFrame.SendMailAttachments[i]
-		end
 	end
 	--@debug@
 	local started = debugprofilestop()
 	--@end-debug@
-	local inbox, letters = InboxFrame:IsVisible(), GetInboxNumItems()
+	local letters = GetInboxNumItems()
 	for i, itemButton in ipairs(inboxButtons) do
 		local index = (InboxFrame.pageNum - 1) * INBOXITEMS_TO_DISPLAY + i
-		MarkButton(itemButton, inbox and index <= letters and select(FIRST_ITEM_LINK, GetInboxHeaderInfo(index)) or nil)
-	end
-	local letter = OpenMailFrame:IsVisible() and InboxFrame.openMailID
-	for i, itemButton in ipairs(openMailButtons) do
-		MarkButton(itemButton, letter and GetInboxItemLink(letter, i) or nil)
-	end
-	local sending = SendMailFrame:IsVisible()
-	for i, itemButton in ipairs(sendMailButtons) do
-		-- The client lists no link call for a send slot, and the item's ID reads the same look (Mainline/MailFrame.lua, GetSendMailItem).
-		MarkButton(itemButton, sending and select(2, GetSendMailItem(i)) or nil)
+		MarkButton(itemButton, index <= letters and select(FIRST_ITEM_LINK, GetInboxHeaderInfo(index)) or nil)
 	end
 	--@debug@
-	ns.toolkit:Time(ns.module, "mail marks", started)
+	ns.toolkit:Time(ns.module, "inbox marks", started)
+	--@end-debug@
+end
+
+local function MarkLetter()
+	if Off() or not OpenMailFrame:IsValidMailID() then return end
+	--@debug@
+	local started = debugprofilestop()
+	--@end-debug@
+	for i, itemButton in ipairs(OpenMailFrame.OpenMailAttachments) do
+		-- A link, as an attachment can be a currency, whose ID could pass for an item's.
+		MarkButton(itemButton, GetInboxItemLink(InboxFrame.openMailID, i))
+	end
+	--@debug@
+	ns.toolkit:Time(ns.module, "letter marks", started)
+	--@end-debug@
+end
+
+local function MarkSendTab()
+	if Off() then return end
+	--@debug@
+	local started = debugprofilestop()
+	--@end-debug@
+	-- The frame has more buttons than send slots (Blizzard_MailFrame/MailFrame.lua, ATTACHMENTS_MAX_SEND).
+	for i = 1, ATTACHMENTS_MAX_SEND do
+		-- The client lists no link call for a send slot, and the item's ID reads the same look.
+		MarkButton(SendMailFrame.SendMailAttachments[i], (select(2, GetSendMailItem(i))))
+	end
+	--@debug@
+	ns.toolkit:Time(ns.module, "send marks", started)
 	--@end-debug@
 end
 
 -- The auction house loads on demand (Blizzard_AuctionHouseUI.toc). Its lists are scroll boxes of table rows, and each
 -- row's item name cell draws a 14 px icon, which gets a small mark.
 local auctionLists, auctionDisplays = {}, {}
-local auctionCells = setmetatable({}, { __mode = "k" })
--- Set for each list, so the row function is made once.
-local auctionClip
 
--- Browse rows carry only an item key; the other lists' rows carry a link (C_AuctionHouse result infos).
 local function MarkAuctionRow(row)
 	local data = row.rowData
-	local link = data and (data.itemLink or (data.itemKey and data.itemKey.itemID)) or nil
+	local item = data and data.itemKey.itemID
 	for _, cell in ipairs(row.cells) do
 		-- The item name cell is the one with Blizzard's name truncation (AuctionHouseTableCellItemDisplayMixin).
 		if cell.HandleItemNameTruncation then
-			auctionCells[cell] = true
-			MarkButton(cell, link, auctionClip, cell.Icon, true)
+			MarkButton(cell, item, cell.Icon, true)
 		end
 	end
 end
 
-local function MarkAuctionLists()
+local function MarkAuctionList(list)
 	if Off() then return end
-	Sweep(auctionCells, true)
 	--@debug@
 	local started = debugprofilestop()
 	--@end-debug@
-	for _, list in ipairs(auctionLists) do
-		if list:IsVisible() then
-			auctionClip = ClipFor(list.ScrollBox.ScrollTarget)
-			list.ScrollBox:ForEachFrame(MarkAuctionRow)
-		end
-	end
+	list.ScrollBox:ForEachFrame(MarkAuctionRow)
 	--@debug@
 	ns.toolkit:Time(ns.module, "auction marks", started)
 	--@end-debug@
@@ -507,11 +363,15 @@ end
 -- The large item buttons: the item to buy, the item to sell, and the selected own auction.
 local function MarkAuctionDisplay(display)
 	if Off() then return end
-	MarkButton(display.ItemButton, display:IsVisible() and display:GetItemLink() or nil)
+	MarkButton(display.ItemButton, display:GetItemLink())
 end
 
 local function MarkAuctionHouse()
-	MarkAuctionLists()
+	for _, list in ipairs(auctionLists) do
+		if list:IsVisible() then
+			MarkAuctionList(list)
+		end
+	end
 	for _, display in ipairs(auctionDisplays) do
 		MarkAuctionDisplay(display)
 	end
@@ -519,52 +379,51 @@ end
 
 local function InitAuctionHouse()
 	local frame = AuctionHouseFrame
-	auctionLists = { frame.BrowseResultsFrame.ItemList, frame.ItemBuyFrame.ItemList, frame.AuctionsFrame.AllAuctionsList,
-		frame.AuctionsFrame.BidsList, frame.AuctionsFrame.ItemList }
+	-- The lists with an item name cell (Shared/Blizzard_AuctionHouseTableBuilder.lua). An item's own auctions have none.
+	auctionLists = { frame.BrowseResultsFrame.ItemList, frame.AuctionsFrame.AllAuctionsList, frame.AuctionsFrame.BidsList }
 	auctionDisplays = { frame.ItemBuyFrame.ItemDisplay, frame.ItemSellFrame.ItemDisplay, frame.AuctionsFrame.ItemDisplay }
-	-- A list draws through RefreshScrollFrame, and its scroll box tells of rows scrolled into view after it sets them up
-	-- (Shared/Blizzard_AuctionHouseItemList.lua; Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua).
+	-- Each draw gives the scroll box a new data provider, and the box tells of its rows after it sets them up, then too
+	-- and as they scroll into view (Shared/Blizzard_AuctionHouseItemList.lua, RefreshScrollFrame;
+	-- Blizzard_SharedXML/Shared/Scroll/ScrollBox.lua, Update).
 	for _, list in ipairs(auctionLists) do
-		hooksecurefunc(list, "RefreshScrollFrame", MarkAuctionLists)
-		list.ScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, MarkAuctionLists, auctionCells)
-		list:HookScript("OnHide", MarkAuctionLists)
+		list.ScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, function()
+			MarkAuctionList(list)
+		end, ns)
 	end
 	-- Every item a display shows, including one whose data arrives later, goes through SetItemInternal
 	-- (Shared/Blizzard_AuctionHouseSharedTemplates.lua, AuctionHouseItemDisplayMixin).
 	for _, display in ipairs(auctionDisplays) do
 		hooksecurefunc(display, "SetItemInternal", MarkAuctionDisplay)
-		display:HookScript("OnShow", MarkAuctionDisplay)
-		display:HookScript("OnHide", MarkAuctionDisplay)
 	end
 end
 
 -- Recipes and crafter orders share one product icon setup (Blizzard_Professions.lua).
-local outputLinks = setmetatable({}, { __mode = "k" })
+local outputItems = setmetatable({}, { __mode = "k" })
 
 local function MarkOutputIcon(outputIcon, _, _, _, itemIDOrLink)
+	-- Kept while the module is off too, for the redraw when it is turned on.
+	outputItems[outputIcon] = itemIDOrLink or false
 	if Off() then return end
-	local link = type(itemIDOrLink) == "number" and "item:" .. itemIDOrLink or itemIDOrLink
-	outputLinks[outputIcon] = link
-	MarkButton(outputIcon, link, ON_BUTTON)
+	MarkButton(outputIcon, itemIDOrLink)
 end
 
-local recipeLinks = setmetatable({}, { __mode = "k" })
+-- Recipe ID to the item it makes, which never changes. One that gives none is asked again, in case its data had not loaded.
+local recipeItems = {}
 local recipeScrollBox
 
 local function MarkRecipeRow(row, node)
 	if Off() then return end
 	local recipeInfo = node:GetData().recipeInfo
 	if not recipeInfo then return end
-	local link = recipeLinks[row]
-	if link == nil then
-		-- The list and the form show the highest learned rank (Blizzard_ProfessionsCrafting.lua).
-		recipeInfo = _G.Professions.GetHighestLearnedRecipe(recipeInfo) or recipeInfo
-		local output = _G.C_TradeSkillUI.GetRecipeOutputItemData(recipeInfo.recipeID)
-		link = output.hyperlink or (output.itemID and "item:" .. output.itemID) or false
-		recipeLinks[row] = link
+	-- The list and the form show the highest learned rank (Blizzard_ProfessionsCrafting.lua).
+	local recipeID = (_G.Professions.GetHighestLearnedRecipe(recipeInfo) or recipeInfo).recipeID
+	local item = recipeItems[recipeID]
+	if not item then
+		item = _G.C_TradeSkillUI.GetRecipeOutputItemData(recipeID).itemID
+		recipeItems[recipeID] = item
 	end
 	local locked = row.LockedIcon:IsShown()
-	MarkButton(row, link, ON_BUTTON, locked and row.LockedIcon or row, false, locked and "LEFT" or "RIGHT")
+	MarkButton(row, item, locked and row.LockedIcon or row, false, locked and "LEFT" or "RIGHT")
 end
 
 local function MarkRecipeRows()
@@ -580,39 +439,51 @@ local function InitProfessions()
 		recipeScrollBox = _G.ProfessionsFrame.CraftingPage.RecipeList.ScrollBox
 		-- The factory calls Init on the button's copy of the mixin (Blizzard_ProfessionsRecipeList.lua).
 		recipeScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnInitializedFrame, function(_, row, node)
-			recipeLinks[row] = nil
 			MarkRecipeRow(row, node)
-		end, recipeLinks)
+		end, ns)
 		-- The page can fill the list before showing it (Blizzard_ProfessionsCrafting.lua).
 		recipeScrollBox:HookScript("OnShow", MarkRecipeRows)
 		MarkRecipeRows()
 	end)
 end
 
--- Every visible item again, and no mark left on a button that is gone.
+-- Every item shown again. A closed window draws its marks as it opens.
 local function RefreshAll()
 	waitingForData = false
-	Sweep(marks, ns.db.enabled ~= false)
+	if Off() then
+		for itemButton in pairs(marks) do
+			Hide(itemButton)
+		end
+		return
+	end
 	for _, frame in ipairs(bagFrames) do
 		if frame:IsShown() then
 			MarkFrame(frame)
 		end
 	end
-	for itemButton in pairs(bankButtons) do
-		if itemButton:IsVisible() then
+	if BankPanel:IsVisible() then
+		for itemButton in BankPanel:EnumerateValidItems() do
 			MarkBankButton(itemButton)
 		end
 	end
 	MarkMerchantPage()
 	MarkQuestRewards()
-	MarkLootWindow()
+	if LootFrame:IsVisible() then
+		MarkLootWindow()
+	end
 	MarkRolls()
-	MarkMail()
+	if InboxFrame:IsVisible() then
+		MarkInbox()
+	end
+	if OpenMailFrame:IsVisible() then
+		MarkLetter()
+	end
+	if SendMailFrame:IsVisible() then
+		MarkSendTab()
+	end
 	MarkAuctionHouse()
-	for outputIcon, link in pairs(outputLinks) do
-		if outputIcon:IsVisible() and not Off() then
-			MarkButton(outputIcon, link, ON_BUTTON)
-		end
+	for outputIcon, item in pairs(outputItems) do
+		MarkButton(outputIcon, item)
 	end
 	MarkRecipeRows()
 end
@@ -632,17 +503,11 @@ function ns.InitMarks()
 	for _, frame in ipairs(bagFrames) do
 		hooksecurefunc(frame, "UpdateItems", MarkFrame)
 	end
-	-- Forever's bank button calls this method through the global table on every refresh (Camelot/BankFrame.lua),
-	-- so a moved or changed item redraws its own mark.
+	-- Forever's bank button calls this method through the global table on every refresh (Camelot/BankFrame.lua).
 	hooksecurefunc(BankPanelItemButtonMixin, "Refresh", MarkBankButton)
-	-- Every page draw, and every path that empties the page for a lock or purchase prompt (BankFrameTemplates.lua).
-	hooksecurefunc(BankPanel, "GenerateItemSlotsForSelectedTab", MarkBankPage)
-	hooksecurefunc(BankPanel, "RefreshBankPanel", MarkBankPage)
-	BankPanel:HookScript("OnHide", MarkBankPage)
 	-- Each merchant draw, for a page turn, a tab change or a purchase (Mainline/MerchantFrame.lua).
 	hooksecurefunc("MerchantFrame_UpdateMerchantInfo", MarkMerchantPage)
 	hooksecurefunc("MerchantFrame_UpdateBuybackInfo", MarkMerchantPage)
-	MerchantFrame:HookScript("OnHide", MarkMerchantPage)
 	hooksecurefunc("GroupLootFrame_SetupItemDisplay", MarkRoll)
 	GamepadGroupLootRollFrame:HookScript("OnShow", MarkRolls)
 	hooksecurefunc("QuestInfo_Display", MarkQuestRewards)
@@ -650,24 +515,20 @@ function ns.InitMarks()
 	-- The quest log draws its rewards before it shows them (Mainline/QuestMapFrame.lua, QuestMapFrame_ShowQuestDetails).
 	for _, rewardsFrame in ipairs({ QuestInfoRewardsFrame, MapQuestInfoRewardsFrame }) do
 		rewardsFrame:HookScript("OnShow", MarkQuestRewards)
-		rewardsFrame:HookScript("OnHide", MarkQuestRewards)
 	end
-	hooksecurefunc("QuestInfo_HideAlphaDependentText", HideQuestMarks)
-	hooksecurefunc("QuestInfo_ShowAlphaDependentText", ShowQuestMarks)
-	hooksecurefunc("QuestInfo_FadeInAlphaDependentText", FadeInQuestMarks)
-	QuestFrameRewardPanel:HookScript("OnShow", FadeInRewardPanelMarks)
-	LootFrame:HookScript("OnEvent", MarkLootWindow)
+	LootFrame:HookScript("OnEvent", function(_, event)
+		if event == "LOOT_SLOT_CHANGED" then
+			MarkLootWindow()
+		end
+	end)
 	LootFrame.ScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, MarkLootWindow, ns)
 	-- Each inbox page, letter and send draw, including the redraws on MAIL_INBOX_UPDATE and MAIL_SEND_INFO_UPDATE
-	-- (Mainline/MailFrame.lua, MailMixin:OnEvent). A tab shows its frame without a draw, and the send tab draws while
-	-- still hidden (MailFrameTab_OnClick), so each frame also marks as it shows. Closing the mailbox hides the frames in it.
-	hooksecurefunc(InboxFrame, "Update", MarkMail)
-	hooksecurefunc(OpenMailFrame, "Update", MarkMail)
-	hooksecurefunc("SendMailFrame_Update", MarkMail)
-	for _, frame in ipairs({ InboxFrame, OpenMailFrame, SendMailFrame }) do
-		frame:HookScript("OnShow", MarkMail)
-		frame:HookScript("OnHide", MarkMail)
-	end
+	-- (Blizzard_MailFrame/MailFrame.lua, MailMixin:OnEvent). The inbox alone shows without a draw, on a tab change
+	-- (MailFrameTab_OnClick).
+	hooksecurefunc(InboxFrame, "Update", MarkInbox)
+	InboxFrame:HookScript("OnShow", MarkInbox)
+	hooksecurefunc(OpenMailFrame, "Update", MarkLetter)
+	hooksecurefunc("SendMailFrame_Update", MarkSendTab)
 	EventUtil.ContinueOnAddOnLoaded("Blizzard_AuctionHouseUI", InitAuctionHouse)
 	EventUtil.ContinueOnAddOnLoaded("Blizzard_ProfessionsTemplates", InitProfessions)
 	ns.toolkit:EventFrame(ns.module, {

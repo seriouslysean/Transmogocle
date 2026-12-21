@@ -6,15 +6,17 @@
 
 Can't remember which looks you've already collected? Transmogocle spots the ones you're missing at a glance.
 
-![Marks in bags, on loot, a roll and a vendor](docs/media/main.png)
+![Marks in bags, at a vendor, the auction house and the professions window](docs/media/main.png)
 
 <details>
 <summary>More images</summary>
 
 ![Marks in your bags](docs/media/1-bags.png)
-![A mark in the loot window](docs/media/2-loot.png)
-![A mark on a loot roll](docs/media/3-rolls.png)
-![Marks at a vendor](docs/media/4-merchant.png)
+![Marks at a vendor](docs/media/2-vendor.png)
+![Marks in the auction house](docs/media/3-auction-house.png)
+![Marks in the professions window](docs/media/4-crafting.png)
+![A mark in the loot window](docs/media/5-loot.png)
+![A mark on a loot roll](docs/media/6-rolls.png)
 
 </details>
 

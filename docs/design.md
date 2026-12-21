@@ -14,17 +14,19 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 
 1. `C_TransmogCollection.GetItemInfo(itemLink)`, or an item ID where Blizzard gives no link, gives `itemAppearanceID` and `itemModifiedAppearanceID`. No ID means the item has no appearance, so no mark.
 2. `C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance(itemModifiedAppearanceID)` says whether this item's look is had.
-3. `C_TransmogCollection.GetAppearanceInfoBySource(itemModifiedAppearanceID)` gives `appearanceIsCollected`, for the look had from another item. It may return nothing (`MayReturnNothing`), even for a look that is had.
+3. `C_TransmogCollection.GetAllAppearanceSources(itemAppearanceID)` lists every item with the look. Ask step 2 of each, and stop at the first one had.
 4. `C_TransmogCollection.PlayerCanCollectSource(itemModifiedAppearanceID)` gives `hasItemData`.
 
 | State | Test | Mark |
 |---|---|---|
 | Have | step 2 | tick, at All |
-| Have from another item | not step 2, and `appearanceIsCollected` | eye, at Shared Appearances and All |
+| Have from another item | not step 2 for this item, and step 2 for another item in step 3 | eye, at Shared Appearances and All |
 | Don't have | neither, once `hasItemData` | wardrobe icon |
 | No appearance | no ID from step 1 | none |
 
-- Blizzard reads nothing from step 3 as uncollected, with every source hidden until collected or not collectable, and then asks `PlayerCanCollectSource` (`Blizzard_FrameXMLUtil/CollectionsUtil.lua`, `GetPreferredSourceID`). Forever hides uncollected looks, so this is likely the usual uncollected case.
+- Never use `GetAppearanceInfoBySource` for step 3. Its `appearanceIsCollected` answers for what this class can wear. In 424 logged reads on the Deck, all 148 of a collected item the class can't wear gave false, and all 201 of a wearable one gave true.
+- Blizzard walks the same list when an item can't be collected (`Blizzard_FrameXMLUtil/CollectionsUtil.lua`, `GetPreferredSourceID`).
+- Half of all looks have one item and 95% have five or fewer. The longest list has 67 (client data 1.60.1.71542).
 - Without `hasItemData`, ask again on `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE`, as Blizzard does (same file; `TransmogDocumentation.lua`).
 - Any character learns any look on Forever: one it can't wear is learned by selling or disenchanting the item. `canCollect` answers only for equipping, so it decides nothing. Measured on the Deck, 2026-12-17, build 1699a76: a druid sold Training Sword of the Eagle (item 8178, `canCollect` false, `isAnySourceValidForPlayer` false) and the game added it to the collection; 26 other items that character can't use read as collected.
 - A class-locked look is learned too: the same druid has Red Defias Mask (item 7997, rogue only) collected. Measured on the Deck, 2026-12-17, build 6b04e43. The same reading gave nothing from `GetAppearanceInfoBySource` for the sold sword while `PlayerHasTransmog` said had, so step 2 decides Have.
@@ -109,9 +111,10 @@ Item icons only. Each surface is one hook and one link source on the same mark (
 ## Updates
 
 - Mark on the surface's own update and the events above only. No `OnUpdate`, no timer.
-- Cache the item link's appearance IDs, so a bag update asks `GetItemInfo` once per item.
+- Cache each item's appearance IDs for the session, so a bag update asks `GetItemInfo` once per item. They never change, so no event clears them. Clear a "no appearance" answer with the states, as the game may give nothing for an item it has not loaded fully.
+- Cache step 3's answer by `itemAppearanceID`, so items that share a look ask once.
 - A bag's first open after login is a one-off within one display frame (16 ms, kit rules, "Performance"). The combined backpack, 78 buttons, 13 state reads and 14 marks made: 4.3 to 5.2 ms. Later opens average 1.3 ms. Deck, 2026-12-20, builds 872cbe6 and ba17846.
-- Cache each state by `itemModifiedAppearanceID`. Whether a look is had from another item depends on the whole appearance, so `TRANSMOG_COLLECTION_SOURCE_ADDED` and `TRANSMOG_COLLECTION_SOURCE_REMOVED` wipe the whole state cache and redraw the shown marks (`TransmogDocumentation.lua`).
+- Cache each state by `itemModifiedAppearanceID`. Whether a look is had from another item depends on the whole appearance, so `TRANSMOG_COLLECTION_SOURCE_ADDED` and `TRANSMOG_COLLECTION_SOURCE_REMOVED` wipe every state, step 3 answer and "no appearance" answer, and redraw the shown marks (`TransmogDocumentation.lua`).
 - `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE` wipe the same caches.
 - Worst frame per surface on the Deck, builds from 2026-12-18 to 2026-12-20: quest rewards 5.4 ms, mail 2.4, merchant 2.0, auction house 1.5, loot window 3.6, a redraw from collection or item events 2.9. Bank, 2026-12-17: 4.8. Each is a one-off under one display frame (16 ms).
 

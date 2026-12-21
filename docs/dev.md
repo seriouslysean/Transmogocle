@@ -14,6 +14,7 @@
 
 - `Troubleshooting.lua` sits in debug blocks. A checkout runs all of it.
 - A tagged build is a tester build (toolkit `docs/rules.md`, "Tester build"). It keeps the lines in `module.testerKeep`, which lists none, and the kit's `state` line.
+- `Appearance.lua` traces one line for each way it disagrees with the game on a shared look, and one for each source type the player can't collect.
 - `Marks.lua` times each surface's pass and traces the roll items each roll pass marks.
 
 ## Development commands

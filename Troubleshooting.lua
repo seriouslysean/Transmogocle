@@ -4,6 +4,8 @@ local _, ns = ...
 -- The toolkit's working-build log. Mark timings and roll passes are traced, with blocked actions and
 -- error lines from the game beside them. A tester build keeps only the lines in testerKeep.
 -- question rolls: which roll items get which state, on the mouse frames and the gamepad list?
+-- question shared look: does asking each item of a look disagree with the game only for looks the class can't wear?
+-- question not collectable: which source type does the game give an item nobody can collect, such as Arclight Spanner?
 ns.module.testerKeep = {}
 
 function ns.module.state()

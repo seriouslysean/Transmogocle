@@ -30,11 +30,11 @@ Can't remember which looks you've already collected? Transmogocle spots the ones
 
 ## Settings
 
-- **Enable Transmogocle** displays marks on items with appearances you haven't collected
-- **Mark Appearances** controls which appearances are marked on items
-  - **Uncollected** only marks appearances you haven't collected
-  - **Shared Appearances** marks appearances you haven't collected, and items that share an appearance you've collected
-  - **All** marks all appearances, including those you've collected
+- **Enable Transmogocle** turns the marks on or off
+- **Mark Appearances** chooses which appearances get a mark on items
+  - **Uncollected** marks appearances you haven't collected
+  - **Shared Appearances** also marks items that share an appearance you've collected
+  - **All** also marks ones collected from this item
 
 ## Install
 

@@ -306,9 +306,10 @@ local SMALL_WORDS = { a = true, an = true, ["and"] = true, as = true, at = true,
 	["in"] = true, of = true, on = true, ["or"] = true, the = true, to = true }
 local NOT_GAME_WORDS = { "addon", "addons", "data", "database", "community", "server", "upload", "sync",
 	"author", "export", "record", "recorded", "records" }
-local DESCRIPTION_LIMIT = 60 -- a help row fits one chat line beside its command
+local DESCRIPTION_LIMIT = 78 -- 9 in 10 of Blizzard's own chat help lines fit (HELP_TEXT_LINE and its kin, 1.60.1.71542)
 local NOTE_LIMIT = 120 -- a note is a line or two under its row
 local SENTENCE_WORDS = 16 -- a simple sentence
+local TOOLTIP_WORDS = 20 -- 94 in 100 of the tooltips on Blizzard's options pages fit (1.60.1.71542)
 
 local RULES = {}
 function RULES.titleCase(text)
@@ -330,22 +331,22 @@ function RULES.gameTerms(text)
 		if lower:find("%f[%a]" .. word .. "%f[%A]") then return ("says %q, not a game term"):format(word) end
 	end
 end
-function RULES.plain(text)
-	if text:find("[:;]") then return "uses a colon or semicolon" end
-	for sentence in text:gmatch("[^%.!?]+") do
-		local words = select(2, sentence:gsub("%S+", ""))
-		if words > SENTENCE_WORDS then return ("has a sentence of %d words"):format(words) end
+local function Plain(limit)
+	return function(text)
+		if text:find("[:;]") then return "uses a colon or semicolon" end
+		for sentence in text:gmatch("[^%.!?]+") do
+			local words = select(2, sentence:gsub("%S+", ""))
+			if words > limit then return ("has a sentence of %d words"):format(words) end
+		end
 	end
 end
+RULES.plain, RULES.plainTooltip = Plain(SENTENCE_WORDS), Plain(TOOLTIP_WORDS)
 -- A choice's description in the shape every module's source choices share, so they read alike across modules. The Self
--- Found verb may be the one the module's finds really come from ("the chests you open yourself").
-local CHOICE_SHAPES = { "^Tracks only .+ this character %l+%.$", "^Tracks only .+ you see for yourself%.$", "^Tracks only .+ you %l+ yourself%.$",
-	"^Also tracks what your party, guild and friends find%.$",
-	"^Also tracks .+%.$" }
+-- Found verb may be the one the module's finds really come from ("chests you open yourself").
+local CHOICE_SHAPES = { "^Only track .+ you %l+ yourself%.$", "^Track .+ you, your party, your guild and your friends find%.$" }
 function RULES.choice(text)
-	local body = text:gsub("^%a+ range%. ", "", 1)
 	for _, shape in ipairs(CHOICE_SHAPES) do
-		if body:find(shape) then return end
+		if text:find(shape) then return end
 	end
 	return "is not in the source choices' sentence shape"
 end
@@ -355,6 +356,7 @@ end
 function RULES.description(text)
 	if #text > DESCRIPTION_LIMIT then return ("is %d characters, over %d"):format(#text, DESCRIPTION_LIMIT) end
 	if text:find("[<%[]") then return "puts arguments in the description, not in usage" end
+	if text:find("%.$") then return "ends in a period, which the kit adds to the button's tooltip" end
 end
 
 -- The problems the named rules find in one text, joined, or nil.
@@ -1512,13 +1514,13 @@ for _, sections in pairs(pages) do
 			for _, choice in ipairs(row.kind == "choice" and row.values or {}) do
 				Text("choice", choice.label, { "gameTerms" })
 				if section.place == "sources" then
-					Text("choice " .. tostring(choice.label), choice.description, { "gameTerms", "plain", "choice" })
+					Text("choice " .. tostring(choice.label), choice.description, { "gameTerms", "plainTooltip", "choice" })
 				else
-					Text("choice " .. tostring(choice.label), choice.description, { "gameTerms", "plain" })
+					Text("choice " .. tostring(choice.label), choice.description, { "gameTerms", "plainTooltip" })
 				end
 			end
 			Text("label", row.label, { "titleCase", "gameTerms", "plain" })
-			Text("tooltip", row.tooltip, { "gameTerms", "plain" })
+			Text("tooltip", row.tooltip, { "gameTerms", "plainTooltip" })
 			Text("note", row.note, { "gameTerms", "plain", "note" })
 		end
 	end

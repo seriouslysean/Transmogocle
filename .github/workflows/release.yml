@@ -10,6 +10,6 @@ permissions:
 
 jobs:
   release:
-    uses: seriouslysean/JigBoltgripToolkit/.github/workflows/module-release.yml@763d2a29688f9c4fd67eaef5271c7a1cd898301a
+    uses: seriouslysean/JigBoltgripToolkit/.github/workflows/module-release.yml@d973239577d84e0ed6a89f6648c297f4d621655a
     secrets:
       CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}

@@ -15,10 +15,8 @@ do
 		"Prints these commands in your chat window, with what each one does.",
 		"Commands", "Type these in chat, or run them here. /%s help lists them all.", "Run",
 		"Find it in Options, then %s, %s, %s.",
-		"Open the options", "Saved data is from a newer version of %s; it was left unchanged.",
-		"Saved data for %s could not be read; it was started again.",
-		"Self Found", "Short range.", "Medium range.",
-		"Also tracks what your party, guild and friends find.", "Boltgrip's %s %s.",
+		"Open the options", "%s is out of date. Update it to use your saved data.", "Your %s data has been reset.",
+		"Self Found", "Boltgrip's %s %s.",
 	}) do
 		english[text] = true
 	end
@@ -294,10 +292,10 @@ function work:LoadSaved(module, globalName, spec)
 	if IsBehind(db, spec) or IsBehind(characterDb, spec) then db, characterDb = CopyDefault(db), characterDb and CopyDefault(characterDb) end
 	module.saved, module.characterSaved = db, characterDb
 	if module.savedHeld then
-		TellSave(module, spec.newer, L["Saved data is from a newer version of %s; it was left unchanged."])
+		TellSave(module, spec.newer, L["%s is out of date. Update it to use your saved data."])
 	elseif why or characterWhy then
 		module.log.release("saved fresh", "account", why, "character", characterWhy)
-		TellSave(module, spec.fresh, L["Saved data for %s could not be read; it was started again."])
+		TellSave(module, spec.fresh, L["Your %s data has been reset."])
 	end
 	-- The account's steps get the character's table too, as the first character's login runs them, once for the account.
 	Upgrade(db, spec.migrations, spec.schema, characterDb)
@@ -1011,16 +1009,14 @@ local function OrderedSections(module, sections)
 	return ordered
 end
 
--- Source choices are the kit's: names, openings and the friends line, so every module reads the same.
--- The module gives its own whole sentences, since a sentence built around a slotted word cannot be
--- translated well.
+-- Source choices are the kit's: names, order and default, so every module reads the same. The module gives a whole
+-- sentence for each, since a sentence built around a slotted word cannot be translated well.
 
 -- Two levels, both sharing: Self Found shows only the player's own finds, Friends adds what others send (decision 0126).
 work.SOURCE_LEVEL = { SELF = 1, FRIENDS = 2 }
 local SOURCE_CHOICES = {
-	{ value = 1, name = L["Self Found"], opening = L["Short range."], text = function(spec) return spec.self end },
-	{ value = 2, name = FRIENDS, opening = L["Medium range."],
-		text = function(spec) return spec.friends and L["Also tracks what your party, guild and friends find."] end },
+	{ value = 1, name = L["Self Found"], text = "self" },
+	{ value = 2, name = FRIENDS, text = "friends" },
 }
 
 -- Values from here are marked, so BuildOptions can refuse source choices built by hand.
@@ -1028,14 +1024,12 @@ work.sourceChoiceSets = setmetatable({}, { __mode = "k" })
 
 function work:SourceChoices(spec)
 	assert(type(spec.self) == "string", "SourceChoices needs spec.self, the module's sentence for what it tracks alone")
+	assert(spec.friends == nil or type(spec.friends) == "string", "SourceChoices takes spec.friends as the module's sentence")
 	local choices = {}
 	self.sourceChoiceSets[choices] = true
 	for _, choice in ipairs(SOURCE_CHOICES) do
-		local text = choice.text(spec)
-		if text then
-			choices[#choices + 1] = { value = choice.value, label = choice.name,
-				description = spec.openings == false and text or (choice.opening .. " " .. text) }
-		end
+		local text = spec[choice.text]
+		if text then choices[#choices + 1] = { value = choice.value, label = choice.name, description = text } end
 	end
 	return choices
 end
@@ -1177,10 +1171,11 @@ function work:FinishModule(module)
 			module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L["Commands"],
 				L["Type these in chat, or run them here. /%s help lists them all."]:format(command.name)))
 			for _, entry in ipairs(rows) do
-				-- The button's click handler gets the button, not typed words: run it as the bare command.
+				-- The button's click handler gets the button, not typed words: run it as the bare command. The tooltip is the chat
+				-- help's line with the period a tooltip ends in.
 				module.layout:AddInitializer(CreateSettingsButtonInitializer(
 					entry.label or ("/" .. command.name .. " " .. entry.action), entry.button or L["Run"], function() entry.run("") end,
-					entry.note and (entry.description .. "\n" .. entry.note) or entry.description, false))
+					entry.description .. "." .. (entry.note and "\n" .. entry.note or ""), false))
 			end
 		end
 	end

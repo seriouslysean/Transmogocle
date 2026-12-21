@@ -7,7 +7,7 @@
 -- The module record's fields this file reads: addon, title, short, workingSection, tester (a player's build), release, once,
 -- saved, savedHeld, openOptions, state and stateCVars. It writes category and layout (RegisterModule). A field it reads is
 -- part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 156
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 157
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -1036,7 +1036,7 @@ SlashCmdList.BOLTGRIP = function(message)
 			table.insert(rows, row)
 		end
 	end
-	lib:PrintBlock(lib.title .. ": /boltgrip <module> <command>", rows)
+	lib:PrintBlock(lib.title .. ": /boltgrip <name> <command>", rows)
 end
 
 -- The game's addon menu calls the functions a TOC names, with the addon's name first, and runs them insecurely

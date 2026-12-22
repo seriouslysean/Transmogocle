@@ -69,12 +69,12 @@ Item icons only. Each surface is one hook and one item source on the same mark (
 | 1 | Bags | | done |
 | 2 | Bank | | done |
 | 3 | Loot window | mobs, containers, chests and other objects | done |
-| 4 | Merchant and buyback | town vendors | done |
+| 4 | Merchant and buyback | town vendors | done, the mark on the button waits for a look in game |
 | 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | done |
-| 6 | Quest rewards | quest giver and quest log | done |
-| 7 | Mail | inbox items, an open letter's items and the send tab's items | done |
+| 6 | Quest rewards | quest giver and quest log | done, the mark on the button waits for a look in game |
+| 7 | Mail | inbox items, an open letter's items and the send tab's items | done, the mark on the button waits for a look in game |
 | 8 | Trade | both sides | waits for a group to test |
-| 9 | Auction house | browse results, own auctions and bids, and the buy and sell item | done |
+| 9 | Auction house | browse results, own auctions and bids, and the buy and sell item | done, the mark on the button waits for a look in game |
 | 10 | Crafting | the selected recipe's product icon and each recipe row in the professions window | done |
 | 11 | Crafting orders | the customer orders window | later, careful |
 | 12 | Guild bank | | if Forever has one in use |

@@ -53,44 +53,18 @@ local function LookHad(look)
 	return had
 end
 
---@debug@
--- One line for each answer and source type, since a class can't wear many looks.
-local traced = {}
-
-local function First(key)
-	local first = not traced[key]
-	traced[key] = true
-	return first
-end
---@end-debug@
-
 local function ReadState(source)
 	if C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance(source) then
 		return ns.STATE.HAVE
 	end
 	local had = LookHad(lookOf[source])
-	--@debug@
-	local info = C_TransmogCollection.GetAppearanceInfoBySource(source)
-	local gameSays = info and info.appearanceIsCollected or false
-	if had ~= gameSays and First("had " .. tostring(had)) then
-		ns.toolkit:Trace(ns.module, "shared look", "source", source, "had", had, "game", gameSays)
-	end
-	--@end-debug@
+	if ns.ProbeLook then ns.ProbeLook(source, had) end
 	if had then
 		return ns.STATE.OTHER_ITEM
 	end
 	-- Any character learns any look on Forever, by selling or disenchanting what it can't wear, so its canCollect,
 	-- which answers for equipping, does not decide; only hasItemData counts (docs/design.md, "States").
-	local hasData, canCollect = C_TransmogCollection.PlayerCanCollectSource(source)
-	--@debug@
-	if hasData and not canCollect then
-		local sourceInfo = C_TransmogCollection.GetSourceInfo(source)
-		local sourceType = tostring(sourceInfo and sourceInfo.sourceType)
-		if First("type " .. sourceType) then
-			ns.toolkit:Trace(ns.module, "not collectable", "source", source, "type", sourceType)
-		end
-	end
-	--@end-debug@
+	local hasData = C_TransmogCollection.PlayerCanCollectSource(source)
 	return hasData and ns.STATE.LEARNABLE or nil
 end
 

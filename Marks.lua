@@ -132,16 +132,11 @@ end
 
 local function MarkFrame(frame)
 	if Off() then return end
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
 	for _, itemButton in frame:EnumerateValidItems() do
 		MarkButton(itemButton, C_Container.GetContainerItemID(itemButton:GetBagID(), itemButton:GetID()))
 	end
-	--@debug@
-	ns.toolkit:Time(ns.module, "bag marks", started)
-	--@end-debug@
 end
+MarkFrame = ns.toolkit:Timed(ns.module, "bag marks", MarkFrame)
 
 -- Bank buttons come from a pool. A page draw refreshes each one as it sets it up, and a changed slot refreshes its own
 -- (Mainline/BankFrameTemplates.lua, BankPanelItemButtonMixin:Init and Refresh).
@@ -162,9 +157,6 @@ local function MarkMerchantPage()
 			merchantButtons[i] = _G["MerchantItem" .. i .. "ItemButton"]
 		end
 	end
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
 	local buyback, sold = MerchantFrame.selectedTab ~= 1, GetNumBuybackItems()
 	for i, itemButton in ipairs(merchantButtons) do
 		local item
@@ -178,10 +170,8 @@ local function MarkMerchantPage()
 	end
 	-- The newest sale, shown beside the merchant's own page.
 	MarkButton(MerchantBuyBackItemItemButton, not buyback and sold > 0 and C_MerchantFrame.GetBuybackItemID(sold) or nil)
-	--@debug@
-	ns.toolkit:Time(ns.module, "merchant marks", started)
-	--@end-debug@
 end
+MarkMerchantPage = ns.toolkit:Timed(ns.module, "merchant marks", MarkMerchantPage)
 
 -- Every quest panel draws its rewards through QuestInfo_Display, and an item's data arriving redraws them through
 -- QuestInfo_ShowRewards (Mainline/QuestFrame.lua). A link is read as Blizzard's own click does (QuestInfoRewardItemMixin:OnClick).
@@ -191,9 +181,6 @@ local function MarkQuestRewards()
 	if not rewardsFrame:IsVisible() then
 		return
 	end
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
 	for _, itemButton in ipairs(rewardsFrame.RewardButtons) do
 		local link
 		if itemButton.objectType == "item" and itemButton:IsShown() then
@@ -206,10 +193,8 @@ local function MarkQuestRewards()
 		-- A reward button is its icon and its name plate side by side (Mainline/QuestInfo.xml, LargeItemButtonTemplate).
 		MarkButton(itemButton, link, itemButton.Icon)
 	end
-	--@debug@
-	ns.toolkit:Time(ns.module, "quest marks", started)
-	--@end-debug@
 end
+MarkQuestRewards = ns.toolkit:Timed(ns.module, "quest marks", MarkQuestRewards)
 
 -- The loot window's rows come and go from a scroll box (Mainline/LootFrame.lua).
 
@@ -226,43 +211,27 @@ end
 -- view. A changed slot redraws its row alone (LootFrameMixin:OnEvent).
 local function MarkLootWindow()
 	if Off() then return end
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
 	LootFrame.ScrollBox:ForEachFrame(MarkLootRow)
-	--@debug@
-	ns.toolkit:Time(ns.module, "loot marks", started)
-	--@end-debug@
 end
+MarkLootWindow = ns.toolkit:Timed(ns.module, "loot marks", MarkLootWindow)
 
 -- A roll's item, on the mouse roll frames and the gamepad Loot Rolls rows alike. Both draw it from
 -- GroupLootFrame_SetupItemDisplay (Mainline/GroupLootFrame.lua), which a row without a roll leaves early.
 -- The mouse frames call it from their OnShow, so they are visible when marked.
---@debug@
-local rollItems = {}
---@end-debug@
-
 local function MarkRoll(frame)
 	if Off() then return end
 	local link = frame.rollID and GetLootRollItemLink(frame.rollID)
 	local state = MarkButton(frame.IconFrame, link)
-	--@debug@
-	if link and frame.IconFrame:IsVisible() then
-		table.insert(rollItems, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
-	end
-	--@end-debug@
+	if ns.ProbeRoll then ns.ProbeRoll(frame, link, state) end
 end
 
 -- Mainline/GroupLootFrame.lua, NUM_GROUP_LOOT_FRAMES.
 local MOUSE_ROLL_FRAMES = { GroupLootFrame1, GroupLootFrame2, GroupLootFrame3, GroupLootFrame4 }
 
--- Every roll shown, on both surfaces. Its trace also lists the rolls marked by the hook since the last pass. The gamepad list's rows are set up as they enter the list,
--- which may be while its window is closed, so it is marked again when it opens.
+-- Every roll shown, on both surfaces. The gamepad list's rows are set up as they enter the list, which may be while its
+-- window is closed, so it is marked again when it opens.
 local function MarkRolls()
 	if Off() then return end
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
 	for _, frame in ipairs(MOUSE_ROLL_FRAMES) do
 		if frame:IsShown() then
 			MarkRoll(frame)
@@ -271,14 +240,9 @@ local function MarkRolls()
 	if GamepadGroupLootRollFrame:IsShown() then
 		GamepadGroupLootRollFrame.ScrollBox:ForEachFrame(MarkRoll)
 	end
-	--@debug@
-	ns.toolkit:Time(ns.module, "roll marks", started)
-	if #rollItems > 0 then
-		ns.toolkit:Trace(ns.module, "rolls", "items", (table.concat(rollItems, ",")))
-		wipe(rollItems)
-	end
-	--@end-debug@
+	if ns.ProbeRollPass then ns.ProbeRollPass() end
 end
+MarkRolls = ns.toolkit:Timed(ns.module, "roll marks", MarkRolls)
 
 -- The mail frames' buttons are fixed and named (Blizzard_MailFrame/MailFrame.xml). An inbox row shows its first item's icon.
 -- GetInboxHeaderInfo's firstItemLink (Blizzard_MailFrame/MailFrame.lua, InboxMixin:Update).
@@ -292,47 +256,32 @@ local function MarkInbox()
 			inboxButtons[i] = _G["MailItem" .. i .. "Button"]
 		end
 	end
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
 	local letters = GetInboxNumItems()
 	for i, itemButton in ipairs(inboxButtons) do
 		local index = (InboxFrame.pageNum - 1) * INBOXITEMS_TO_DISPLAY + i
 		MarkButton(itemButton, index <= letters and select(FIRST_ITEM_LINK, GetInboxHeaderInfo(index)) or nil)
 	end
-	--@debug@
-	ns.toolkit:Time(ns.module, "inbox marks", started)
-	--@end-debug@
 end
+MarkInbox = ns.toolkit:Timed(ns.module, "inbox marks", MarkInbox)
 
 local function MarkLetter()
 	if Off() or not OpenMailFrame:IsValidMailID() then return end
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
 	for i, itemButton in ipairs(OpenMailFrame.OpenMailAttachments) do
 		-- A link, as an attachment can be a currency, whose ID could pass for an item's.
 		MarkButton(itemButton, GetInboxItemLink(InboxFrame.openMailID, i))
 	end
-	--@debug@
-	ns.toolkit:Time(ns.module, "letter marks", started)
-	--@end-debug@
 end
+MarkLetter = ns.toolkit:Timed(ns.module, "letter marks", MarkLetter)
 
 local function MarkSendTab()
 	if Off() then return end
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
 	-- The frame has more buttons than send slots (Blizzard_MailFrame/MailFrame.lua, ATTACHMENTS_MAX_SEND).
 	for i = 1, ATTACHMENTS_MAX_SEND do
 		-- The client lists no link call for a send slot, and the item's ID reads the same look.
 		MarkButton(SendMailFrame.SendMailAttachments[i], (select(2, GetSendMailItem(i))))
 	end
-	--@debug@
-	ns.toolkit:Time(ns.module, "send marks", started)
-	--@end-debug@
 end
+MarkSendTab = ns.toolkit:Timed(ns.module, "send marks", MarkSendTab)
 
 -- The auction house loads on demand (Blizzard_AuctionHouseUI.toc). Its lists are scroll boxes of table rows, and each
 -- row's item name cell draws a 14 px icon, which gets a small mark.
@@ -351,14 +300,9 @@ end
 
 local function MarkAuctionList(list)
 	if Off() then return end
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
 	list.ScrollBox:ForEachFrame(MarkAuctionRow)
-	--@debug@
-	ns.toolkit:Time(ns.module, "auction marks", started)
-	--@end-debug@
 end
+MarkAuctionList = ns.toolkit:Timed(ns.module, "auction marks", MarkAuctionList)
 
 -- The large item buttons: the item to buy, the item to sell, and the selected own auction.
 local function MarkAuctionDisplay(display)

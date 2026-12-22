@@ -23,4 +23,6 @@ Core.lua
 Appearance.lua
 Marks.lua
 Settings.lua
+#@debug@
 Troubleshooting.lua
+#@end-debug@

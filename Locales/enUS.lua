@@ -1,10 +1,10 @@
 local addonName = ...
 local L = LibStub("AceLocale-3.0"):NewLocale(addonName, "enUS", true)
 L["Enable Transmogocle"] = true
-L["Turns the marks on or off."] = true
+L["Display marks on items with appearances you haven't collected."] = true
 L["Mark Appearances"] = true
-L["Choose which appearances get a mark on items."] = true
-L["Marks appearances you haven't collected."] = true
+L["Controls which appearances are marked on items."] = true
+L["Only mark appearances you haven't collected."] = true
 L["Shared Appearances"] = true
-L["Also marks items that share an appearance you've collected."] = true
-L["Also marks ones collected from this item."] = true
+L["Mark appearances you haven't collected, and items that share an appearance you've collected."] = true
+L["Mark all appearances, including those you've collected."] = true

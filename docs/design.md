@@ -28,11 +28,11 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 - Blizzard walks the same list when an item can't be collected (`Blizzard_FrameXMLUtil/CollectionsUtil.lua`, `GetPreferredSourceID`).
 - Half of all looks have one item and 95% have five or fewer. The longest list has 67 (client data 1.60.1.71542).
 - Without `hasItemData`, ask again on `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE`, as Blizzard does (same file; `TransmogDocumentation.lua`).
-- Any character learns any look on Forever: one it can't wear is learned by selling or disenchanting the item. `canCollect` answers only for equipping, so it decides nothing. Measured on the Deck, 2026-12-17, build 1699a76: a druid sold Training Sword of the Eagle (item 8178, `canCollect` false, `isAnySourceValidForPlayer` false) and the game added it to the collection; 26 other items that character can't use read as collected.
-- Disenchanting was seen on the Deck, 2026-12-20: a priest cast it five times in two minutes and the game reported four looks added, with no vendor open.
+- Any character learns any look on Forever: selling an item it can't wear teaches the look. `canCollect` answers only for equipping, so it decides nothing. Measured on the Deck, 2026-12-17, build 1699a76: a druid sold Training Sword of the Eagle (item 8178, `canCollect` false, `isAnySourceValidForPlayer` false) and the game added it to the collection; 26 other items that character can't use read as collected.
+- Disenchanting teaches a look too. Seen on the Deck, 2026-12-20: a priest cast it five times in two minutes and the game reported four looks added, with no vendor open. The log doesn't name the items, so it doesn't show that the priest couldn't wear them.
 - `AccountCanCollectSource` is no better a test. It gave false for ordinary drops, such as item 15244 (Deck, 2026-12-23, build adbade3).
 - Tools such as Arclight Spanner get no mark (seen on the Deck, 2026-12-23, build adbade3, at All).
-- A class-locked look is learned too: the same druid learned Red Defias Mask (item 7997, rogue only). Measured on the Deck, 2026-12-17, build 6b04e43. The same reading gave nothing from `GetAppearanceInfoBySource` for the sold sword while `PlayerHasTransmog` said had, so step 2 decides Have.
+- A class-locked look is learned too: Red Defias Mask (item 7997, rogue only) read as collected on an account with no rogue. The owner reports the same druid learned it; the log doesn't show how. Measured on the Deck, 2026-12-17, build 6b04e43. The same reading gave nothing from `GetAppearanceInfoBySource` for the sold sword while `PlayerHasTransmog` said had, so step 2 decides Have.
 
 ## Marks
 

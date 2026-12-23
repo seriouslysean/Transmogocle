@@ -61,7 +61,7 @@ local function ReadState(source)
 	if had then
 		return ns.STATE.OTHER_ITEM
 	end
-	-- Any character learns any look on Forever, by selling or disenchanting what it can't wear, so its canCollect,
+	-- Any character learns any look on Forever, even by selling what it can't wear, so its canCollect,
 	-- which answers for equipping, does not decide; only hasItemData counts (docs/design.md, "States").
 	local hasData = C_TransmogCollection.PlayerCanCollectSource(source)
 	return hasData and ns.STATE.LEARNABLE or nil

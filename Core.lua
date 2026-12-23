@@ -8,14 +8,17 @@ ns.module = ns.toolkit:NewModule(addonName, "WARRIOR", "transmogocle")
 
 -- The settings on the log's session line.
 function ns.module.state()
-	return "enabled", ns.db.enabled ~= false, "marks", ns.db.marks or ns.MARKS_DEFAULT,
+	return "enabled", ns.options.enabled ~= false, "marks", ns.options.marks or ns.MARKS_DEFAULT,
 		"controller_style", ns.toolkit.IsGamepadUI() and true or false
 end
 
 -- Saved data is read here only, once the game has loaded it: the kit runs the migrations (one function per
 -- schema step, in order) and fills the defaults.
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
-	ns.db = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = 1, migrations = {}, defaults = {} })
+	ns.db = ns.toolkit:LoadSaved(ns.module, addonName .. "DB",
+		{ character = addonName .. "CharDB", schema = 1, migrations = {}, defaults = {} })
+	-- Every page option is read here: the character's own set, or the account's.
+	ns.options = ns.toolkit:CharacterSettings(ns.module, ns.db)
 	ns.InitSettings()
 	ns.toolkit:StartLog(ns.module, ns.db, {})
 	ns.InitMarks()

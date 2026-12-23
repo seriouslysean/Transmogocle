@@ -7,11 +7,11 @@ ns.commands = {}
 function ns.InitSettings()
 	local toolkit = ns.toolkit
 	local module = toolkit:RegisterModule(addonName)
-	toolkit:BuildOptions(module, ns.db, {
+	toolkit:BuildOptions(module, ns.options, {
 		{ place = "lead", rows = {
 			{ kind = "checkbox", key = "enabled", label = L["Enable Transmogocle"], default = true,
 				tooltip = L["Display marks on items with appearances you haven't collected."], onChange = ns.RefreshMarks },
-			{ kind = "choice", key = "marks", label = L["Mark Appearances"], default = ns.MARKS_DEFAULT,
+			{ kind = "choice", key = "marks", under = "enabled", label = L["Mark Appearances"], default = ns.MARKS_DEFAULT,
 				tooltip = L["Controls which appearances are marked on items."], onChange = ns.RefreshMarks, values = {
 					{ value = ns.MARK_STOPS[1], label = HOUSING_CATALOG_FILTERS_UNCOLLECTED, description = L["Only mark appearances you haven't collected."] },
 					{ value = ns.MARK_STOPS[2], label = L["Shared Appearances"],

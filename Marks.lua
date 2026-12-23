@@ -101,7 +101,7 @@ local function MarkButton(itemButton, item, corner, small, rowPoint)
 	-- A choice saves its value only once changed, and a saved value no stop has reads as the default.
 	if not state or SHOWN_FROM[state] > (STOP[ns.db.marks] or STOP[ns.MARKS_DEFAULT]) then
 		Hide(itemButton)
-		return state
+		return
 	end
 	local mark = MarkOf(itemButton)
 	-- A redraw mostly finds the same state, so the five atlas sets run only on a change.
@@ -127,7 +127,6 @@ local function MarkButton(itemButton, item, corner, small, rowPoint)
 		mark.on = true
 		mark:Show()
 	end
-	return state
 end
 
 local function MarkFrame(frame)
@@ -220,9 +219,7 @@ MarkLootWindow = ns.toolkit:Timed(ns.module, "loot marks", MarkLootWindow)
 -- The mouse frames call it from their OnShow, so they are visible when marked.
 local function MarkRoll(frame)
 	if Off() then return end
-	local link = frame.rollID and GetLootRollItemLink(frame.rollID)
-	local state = MarkButton(frame.IconFrame, link)
-	if ns.ProbeRoll then ns.ProbeRoll(frame, link, state) end
+	MarkButton(frame.IconFrame, frame.rollID and GetLootRollItemLink(frame.rollID))
 end
 
 -- Mainline/GroupLootFrame.lua, NUM_GROUP_LOOT_FRAMES.
@@ -240,7 +237,6 @@ local function MarkRolls()
 	if GamepadGroupLootRollFrame:IsShown() then
 		GamepadGroupLootRollFrame.ScrollBox:ForEachFrame(MarkRoll)
 	end
-	if ns.ProbeRollPass then ns.ProbeRollPass() end
 end
 MarkRolls = ns.toolkit:Timed(ns.module, "roll marks", MarkRolls)
 
@@ -369,12 +365,14 @@ local function MarkRecipeRow(row, node)
 	local locked = row.LockedIcon:IsShown()
 	MarkButton(row, item, locked and row.LockedIcon or row, false, locked and "LEFT" or "RIGHT")
 end
+MarkRecipeRow = ns.toolkit:Timed(ns.module, "recipe row marks", MarkRecipeRow)
 
 local function MarkRecipeRows()
 	if recipeScrollBox and recipeScrollBox:IsVisible() and not Off() then
 		recipeScrollBox:ForEachFrame(MarkRecipeRow)
 	end
 end
+MarkRecipeRows = ns.toolkit:Timed(ns.module, "recipe list marks", MarkRecipeRows)
 
 local function InitProfessions()
 	local Professions = _G.Professions

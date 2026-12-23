@@ -351,6 +351,23 @@ end
 local recipeItems = {}
 local recipeScrollBox
 
+-- Blizzard's own gap in a row (Blizzard_ProfessionsRecipeList.lua, ProfessionsRecipeListRecipeMixin:Init). A mark fits in it.
+local ROW_PADDING = 10
+
+-- Shortens a long name so its craft count ends before the mark. Blizzard's width for the name is meant to leave room for
+-- the count and leaves none, as hasCount is not set where it is read (same Init). A shortened name shows in full on
+-- Blizzard's tooltip.
+local function FitRecipeName(row, locked)
+	local label, count = row.Label, row.Count
+	local taken = ROW_PADDING + row.SkillUps:GetWidth() + (locked and row.LockedIcon:GetWidth() or 0)
+	if count:IsShown() then
+		taken = taken + count:GetStringWidth()
+	end
+	label:SetWidth(row:GetWidth())
+	label:SetWidth(math.min(row:GetWidth() - taken, label:GetStringWidth()))
+	if ns.ProbeRecipeName then ns.ProbeRecipeName(row, marks[row].Icon) end
+end
+
 local function MarkRecipeRow(row, node)
 	if Off() then return end
 	local recipeInfo = node:GetData().recipeInfo
@@ -364,6 +381,9 @@ local function MarkRecipeRow(row, node)
 	end
 	local locked = row.LockedIcon:IsShown()
 	MarkButton(row, item, locked and row.LockedIcon or row, false, locked and "LEFT" or "RIGHT")
+	if marks[row] and marks[row].on then
+		FitRecipeName(row, locked)
+	end
 end
 MarkRecipeRow = ns.toolkit:Timed(ns.module, "recipe row marks", MarkRecipeRow)
 
@@ -373,6 +393,9 @@ local function MarkRecipeRows()
 	end
 end
 MarkRecipeRows = ns.toolkit:Timed(ns.module, "recipe list marks", MarkRecipeRows)
+
+-- Each row draws its new count on this event, so the names are fitted a frame later.
+local RefitRecipeNames = ns.toolkit:Coalesce(ns.module, MarkRecipeRows, nil, "recipe counts")
 
 local function InitProfessions()
 	local Professions = _G.Professions
@@ -385,6 +408,9 @@ local function InitProfessions()
 		end, ns)
 		-- The page can fill the list before showing it (Blizzard_ProfessionsCrafting.lua).
 		recipeScrollBox:HookScript("OnShow", MarkRecipeRows)
+		EventRegistry:RegisterCallback("ProfessionsRecipeListMixin.Event.RefreshCraftableCount", function()
+			RefitRecipeNames()
+		end, ns)
 		MarkRecipeRows()
 	end)
 end

@@ -7,6 +7,6 @@ max_line_length = false
 ignore = { "21./self", "212" }
 read_globals = {
 	"C_Container", "C_Item", "C_TransmogCollection", "_G", "ContainerFrameCombinedBags", "BankPanel", "BankPanelItemButtonMixin", "MerchantFrame", "MerchantBuyBackItemItemButton", "MERCHANT_ITEMS_PER_PAGE", "BUYBACK_ITEMS_PER_PAGE", "C_MerchantFrame", "GetMerchantItemLink", "GetNumBuybackItems", "QuestInfoFrame", "QuestInfoRewardsFrame", "MapQuestInfoRewardsFrame", "GetQuestItemLink", "GetQuestLogItemLink", "LootFrame", "ScrollBoxListMixin", "GetLootSlotType", "GetLootSlotLink", "Enum", "INBOXITEMS_TO_DISPLAY", "ATTACHMENTS_MAX_SEND", "InboxFrame", "OpenMailFrame", "SendMailFrame", "AuctionHouseFrame", "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxItemLink", "GetSendMailItem", "ContainerFrameContainer",
-	 "EventUtil", "ALL", "tInvert", "HOUSING_CATALOG_FILTERS_UNCOLLECTED", "GroupLootFrame4", "GroupLootFrame3", "GroupLootFrame2", "GroupLootFrame1", "GetLootRollItemLink", "GamepadGroupLootRollFrame", "hooksecurefunc", "LibStub", "wipe",
+	 "EventRegistry", "EventUtil", "ALL", "tInvert", "HOUSING_CATALOG_FILTERS_UNCOLLECTED", "GroupLootFrame4", "GroupLootFrame3", "GroupLootFrame2", "GroupLootFrame1", "GetLootRollItemLink", "GamepadGroupLootRollFrame", "hooksecurefunc", "LibStub", "wipe",
 }
 files["tests"] = { std = "+busted" }

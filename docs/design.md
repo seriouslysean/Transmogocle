@@ -78,7 +78,7 @@ Item icons only. Each surface is one hook and one item source on the same mark (
 | 7 | Mail | inbox items, an open letter's items and the send tab's items | done |
 | 8 | Trade | both sides | waits for a group to test |
 | 9 | Auction house | browse results, own auctions and bids, and the buy and sell item | done |
-| 10 | Crafting | the selected recipe's product icon and each recipe row in the professions window | done, the room for a long name's count waits for a look in game |
+| 10 | Crafting | the selected recipe's product icon and each recipe row in the professions window | done, the mark left of the name waits for a look in game |
 | 11 | Crafting orders | the customer orders window | later, careful |
 | 12 | Guild bank | | if Forever has one in use |
 
@@ -102,10 +102,11 @@ Item icons only. Each surface is one hook and one item source on the same mark (
 - Buyback items come from `C_MerchantFrame.GetBuybackItemID`. Never ask it for slot 0.
 - An auction house row's 14 px icon gets the same mark at 9 px on its top-right corner, overhang 1. Chosen on the Mac over a mark at the row's end (2026-12-18, build 1275c05, captures WoWScrnShot_121826_144210 and 144220).
 - A recipe item (plans, patterns) gets no mark. Its product is marked in the professions window, as a player may not have the profession.
-- A list row that stands for one item and has no item icon (a profession recipe row) gets its mark at the row's right edge, the column Blizzard keeps for row status. It moves left of Blizzard's lock when one shows (`Blizzard_ProfessionsRecipeList.lua`, `ProfessionsRecipeListRecipeMixin:Init`).
-- A marked row's name is shortened so its craft count ends before the mark. Blizzard's own width leaves the count no room, because `hasCount` is not set in `ProfessionsRecipeListRecipeMixin:Init`. Seen on the Deck, 2026-12-23, build adbade3: the mark covered the count of Double-stitched Woolen Shoulders.
+- A recipe row has no item icon, so its mark sits between the skill arrow and the name, and a marked row's name moves 17 px right (`Blizzard_ProfessionsRecipeList.xml`, `SkillUps` and `Label`).
+- Recipe Vacuum's rows use the same row template and get the same mark. It triggers `RecipeVacuum.RowShown` on `EventRegistry` with the row and the item ID, and its row's `LeaveRoom(px)` moves the name. Neither addon needs the other.
+- A marked row's name is cut so its craft count ends inside the row. Blizzard's own width leaves the count no room, because `hasCount` is not set in `ProfessionsRecipeListRecipeMixin:Init`. Seen on the Deck, 2026-12-23, build adbade3: a mark at the right edge covered the count of Double-stitched Woolen Shoulders.
 - Row marks read only the rows the scroll box has on screen, on Blizzard's own redraws, never a whole list and never every frame. Measure a long list's first open on the Deck before calling it done.
-- Mark Blizzard's windows only. A window another addon draws in place of Blizzard's gets no marks.
+- Mark Blizzard's windows, and Recipe Vacuum's list. A window another addon draws in place of Blizzard's gets no marks.
 - Under the Gamepad UI the roll frames hide (`GroupLootContainer_InitGamepad`). Rolls show instead in `GamepadGroupLootRollFrame`, a ScrollBox list toggled by `ToggleLootRollFrame` (`Mainline/GroupLootFrame.lua`).
   - Deck, 2026-12-20, build ba17846, Stormwind Stockade in a party: Boneslicer's row shows the tick. The roll link reads in the instance. Blizzard's row shows no transmog sign of its own.
   - A working-build layer probe (build 872cbe6) read the gamepad window as MEDIUM, level 1. A frame in MEDIUM at level 6 was covered. The roll mark is drawn on the button, so this does not apply to it.

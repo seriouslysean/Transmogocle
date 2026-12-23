@@ -92,8 +92,8 @@ end
 local waitingForData = false
 
 -- item is a link or an item ID, which read the same look. corner is the region the mark sits on, when not the button.
--- small marks a list row's 14 px icon, and rowPoint places a mark in a row (docs/design.md, "Hooks found so far").
-local function MarkButton(itemButton, item, corner, small, rowPoint)
+-- small marks a list row's 14 px icon, and rowLeft places a mark in a row, that far from its left.
+local function MarkButton(itemButton, item, corner, small, rowLeft)
 	local state = ns.StateFor(item)
 	if state == nil then
 		waitingForData = true
@@ -114,14 +114,11 @@ local function MarkButton(itemButton, item, corner, small, rowPoint)
 		local size, overhang = small and SMALL_MARK_SIZE or MARK_SIZE, small and SMALL_OVERHANG or OVERHANG
 		local height = size * (ASPECT[state] or 1)
 		mark.Icon:SetSize(size, height)
-		if not rowPoint then
+		if rowLeft then
+			mark.Icon:SetPoint("LEFT", itemButton, "LEFT", rowLeft, 0)
+		else
 			mark.Icon:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang - (size - height) / 2)
 		end
-	end
-	-- A pooled row can gain or lose its lock without changing the mark (Blizzard_ProfessionsRecipeList.lua).
-	if rowPoint and mark.corner ~= corner then
-		mark.corner = corner
-		mark.Icon:SetPoint("RIGHT", corner, rowPoint)
 	end
 	if not mark.on then
 		mark.on = true
@@ -351,21 +348,45 @@ end
 local recipeItems = {}
 local recipeScrollBox
 
--- Blizzard's own gap in a row (Blizzard_ProfessionsRecipeList.lua, ProfessionsRecipeListRecipeMixin:Init). A mark fits in it.
+-- A recipe row's mark sits between the skill arrow and the name. The arrow's slot ends 17 in from the row's left, and the
+-- name starts 4 after it (Blizzard_ProfessionsRecipeList.xml, SkillUps and Label).
+local ROW_MARK_LEFT = 20
+local NAME_GAP = 4
+-- How far a marked row's name moves right.
+local MARK_ROOM = 17
+-- What Blizzard's own width leaves free past the name (Blizzard_ProfessionsRecipeList.lua, ProfessionsRecipeListRecipeMixin:Init).
 local ROW_PADDING = 10
 
--- Shortens a long name so its craft count ends before the mark. Blizzard's width for the name is meant to leave room for
--- the count and leaves none, as hasCount is not set where it is read (same Init). A shortened name shows in full on
--- Blizzard's tooltip.
-local function FitRecipeName(row, locked)
-	local label, count = row.Label, row.Count
-	local taken = ROW_PADDING + row.SkillUps:GetWidth() + (locked and row.LockedIcon:GetWidth() or 0)
-	if count:IsShown() then
-		taken = taken + count:GetStringWidth()
+-- Rows whose name is moved, each with the function that moves it.
+local movedNames = setmetatable({}, { __mode = "k" })
+
+-- Moves a name in Blizzard's list and fits it before the row's end. Blizzard's width is meant to leave room for the craft
+-- count and leaves none, as hasCount is not set where it is read (same Init). Blizzard's tooltip shows a cut name in full.
+local function MoveName(row, room)
+	local label, count, lock = row.Label, row.Count, row.LockedIcon
+	label:SetPoint("LEFT", row.SkillUps, "RIGHT", NAME_GAP + room, 0)
+	local taken = row.SkillUps:GetWidth() + (lock:IsShown() and lock:GetWidth() or 0)
+	if room == 0 then
+		taken = taken + ROW_PADDING
+	else
+		taken = taken + room + (count:IsShown() and count:GetStringWidth() or 0)
 	end
 	label:SetWidth(row:GetWidth())
 	label:SetWidth(math.min(row:GetWidth() - taken, label:GetStringWidth()))
-	if ns.ProbeRecipeName then ns.ProbeRecipeName(row, marks[row].Icon) end
+	if room > 0 and ns.ProbeRecipeName then ns.ProbeRecipeName(row) end
+end
+
+-- move takes the row and the room its name leaves, 0 for none.
+local function MarkRow(row, item, move)
+	MarkButton(row, item, nil, false, ROW_MARK_LEFT)
+	local mark = marks[row]
+	if mark and mark.on then
+		movedNames[row] = move
+		move(row, MARK_ROOM)
+	elseif movedNames[row] then
+		movedNames[row] = nil
+		move(row, 0)
+	end
 end
 
 local function MarkRecipeRow(row, node)
@@ -379,11 +400,7 @@ local function MarkRecipeRow(row, node)
 		item = _G.C_TradeSkillUI.GetRecipeOutputItemData(recipeID).itemID
 		recipeItems[recipeID] = item
 	end
-	local locked = row.LockedIcon:IsShown()
-	MarkButton(row, item, locked and row.LockedIcon or row, false, locked and "LEFT" or "RIGHT")
-	if marks[row] and marks[row].on then
-		FitRecipeName(row, locked)
-	end
+	MarkRow(row, item, MoveName)
 end
 MarkRecipeRow = ns.toolkit:Timed(ns.module, "recipe row marks", MarkRecipeRow)
 
@@ -396,6 +413,23 @@ MarkRecipeRows = ns.toolkit:Timed(ns.module, "recipe list marks", MarkRecipeRows
 
 -- Each row draws its new count on this event, so the names are fitted a frame later.
 local RefitRecipeNames = ns.toolkit:Coalesce(ns.module, MarkRecipeRows, nil, "recipe counts")
+
+-- Recipe Vacuum's list, when it is installed. It tells of each row it draws and the item the recipe makes, and its row's
+-- LeaveRoom moves the name. Neither addon needs the other: with no listener or no sender, nothing happens.
+local PANEL_ROW_EVENT = "RecipeVacuum.RowShown"
+local panelItems = setmetatable({}, { __mode = "k" })
+
+local function MovePanelName(row, room)
+	row:LeaveRoom(room)
+end
+
+local function MarkPanelRow(_, row, itemID)
+	-- Kept while the module is off too, for the redraw when it is turned on.
+	panelItems[row] = itemID or false
+	if Off() then return end
+	MarkRow(row, itemID, MovePanelName)
+end
+MarkPanelRow = ns.toolkit:Timed(ns.module, "panel row marks", MarkPanelRow)
 
 local function InitProfessions()
 	local Professions = _G.Professions
@@ -422,6 +456,10 @@ local function RefreshAll()
 		for itemButton in pairs(marks) do
 			Hide(itemButton)
 		end
+		for row, move in pairs(movedNames) do
+			move(row, 0)
+		end
+		wipe(movedNames)
 		return
 	end
 	for _, frame in ipairs(bagFrames) do
@@ -454,6 +492,9 @@ local function RefreshAll()
 		MarkButton(outputIcon, item)
 	end
 	MarkRecipeRows()
+	for row, item in pairs(panelItems) do
+		MarkRow(row, item, MovePanelName)
+	end
 end
 ns.RefreshMarks = RefreshAll
 
@@ -499,6 +540,7 @@ function ns.InitMarks()
 	hooksecurefunc("SendMailFrame_Update", MarkSendTab)
 	EventUtil.ContinueOnAddOnLoaded("Blizzard_AuctionHouseUI", InitAuctionHouse)
 	EventUtil.ContinueOnAddOnLoaded("Blizzard_ProfessionsTemplates", InitProfessions)
+	EventRegistry:RegisterCallback(PANEL_ROW_EVENT, MarkPanelRow, ns)
 	ns.toolkit:EventFrame(ns.module, {
 		TRANSMOG_COLLECTION_SOURCE_ADDED = CollectionChanged,
 		TRANSMOG_COLLECTION_SOURCE_REMOVED = CollectionChanged,

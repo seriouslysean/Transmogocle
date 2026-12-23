@@ -91,15 +91,55 @@ end
 -- An item whose data the game has not loaded yet, so item data arriving is worth a redraw.
 local waitingForData = false
 
--- item is a link or an item ID, which read the same look. corner is the region the mark sits on, when not the button.
+-- What each window held, for a line in a beta's log that says why an item has no mark. A burst of draws makes one line a
+-- window, each item counted once. A release counts nothing.
+local LOG_DELAY = 3
+local seen, lastCounts = {}, {}
+local Count
+
+if ns.module.log.BETA then
+	local LogSeen = ns.toolkit:Coalesce(ns.module, function()
+		for window, results in pairs(seen) do
+			local total, of = 0, {}
+			for _, result in pairs(results) do
+				total = total + 1
+				of[result] = (of[result] or 0) + 1
+			end
+			local STATE = ns.STATE
+			local learnable, other, have = of[STATE.LEARNABLE] or 0, of[STATE.OTHER_ITEM] or 0, of[STATE.HAVE] or 0
+			local off, none, loading = of.off or 0, of.none or 0, of.loading or 0
+			-- Blizzard redraws a window again and again, so counts that match its last line are not written.
+			local counts = table.concat({ total, learnable, other, have, off, none, loading }, " ")
+			if lastCounts[window] ~= counts then
+				lastCounts[window] = counts
+				ns.module.log.beta("marks drawn", "window", window, "total", total, "uncollected", learnable, "shared", other,
+					"collected", have, "setting_hides", off, "no_mark", none, "loading", loading)
+			end
+		end
+		wipe(seen)
+	end, LOG_DELAY, "marks log")
+
+	function Count(window, item, state, shown)
+		-- One window can give an item's ID and its link, and the latest draw counts. A currency's link has no item ID.
+		local itemID = type(item) == "string" and tonumber(item:match("|Hitem:(%d+)")) or item
+		seen[window] = seen[window] or {}
+		seen[window][itemID] = shown and state or state and "off" or state == nil and "loading" or "none"
+		LogSeen()
+	end
+end
+
+-- window names the window in the log. item is a link or an item ID, which read the same look. corner is the region the
+-- mark sits on, when not the button.
 -- small marks a list row's 14 px icon, and rowLeft places a mark in a row, that far from its left.
-local function MarkButton(itemButton, item, corner, small, rowLeft)
+local function MarkButton(window, itemButton, item, corner, small, rowLeft)
 	local state = ns.StateFor(item)
 	if state == nil then
 		waitingForData = true
 	end
 	-- A choice saves its value only once changed, and a saved value no stop has reads as the default.
-	if not state or SHOWN_FROM[state] > (STOP[ns.options.marks] or STOP[ns.MARKS_DEFAULT]) then
+	local shown = state and SHOWN_FROM[state] <= (STOP[ns.options.marks] or STOP[ns.MARKS_DEFAULT])
+	if Count and item then Count(window, item, state, shown) end
+	if not shown then
 		Hide(itemButton)
 		return
 	end
@@ -129,7 +169,7 @@ end
 local function MarkFrame(frame)
 	if Off() then return end
 	for _, itemButton in frame:EnumerateValidItems() do
-		MarkButton(itemButton, C_Container.GetContainerItemID(itemButton:GetBagID(), itemButton:GetID()))
+		MarkButton("bags", itemButton, C_Container.GetContainerItemID(itemButton:GetBagID(), itemButton:GetID()))
 	end
 end
 MarkFrame = ns.toolkit:Timed(ns.module, "bag marks", MarkFrame)
@@ -138,7 +178,7 @@ MarkFrame = ns.toolkit:Timed(ns.module, "bag marks", MarkFrame)
 -- (Mainline/BankFrameTemplates.lua, BankPanelItemButtonMixin:Init and Refresh).
 local function MarkBankButton(itemButton)
 	if Off() then return end
-	MarkButton(itemButton, C_Container.GetContainerItemID(itemButton:GetBankTabID(), itemButton:GetContainerSlotID()))
+	MarkButton("bank", itemButton, C_Container.GetContainerItemID(itemButton:GetBankTabID(), itemButton:GetContainerSlotID()))
 end
 
 -- The merchant's buttons are fixed and named, and one draw fills a whole page (Mainline/MerchantFrame.lua).
@@ -162,10 +202,10 @@ local function MarkMerchantPage()
 			-- A link, as a vendor can sell a currency, whose ID could pass for an item's.
 			item = GetMerchantItemLink((MerchantFrame.page - 1) * MERCHANT_ITEMS_PER_PAGE + i)
 		end
-		MarkButton(itemButton, item)
+		MarkButton("vendor", itemButton, item)
 	end
 	-- The newest sale, shown beside the merchant's own page.
-	MarkButton(MerchantBuyBackItemItemButton, not buyback and sold > 0 and C_MerchantFrame.GetBuybackItemID(sold) or nil)
+	MarkButton("vendor", MerchantBuyBackItemItemButton, not buyback and sold > 0 and C_MerchantFrame.GetBuybackItemID(sold) or nil)
 end
 MarkMerchantPage = ns.toolkit:Timed(ns.module, "merchant marks", MarkMerchantPage)
 
@@ -187,7 +227,7 @@ local function MarkQuestRewards()
 			end
 		end
 		-- A reward button is its icon and its name plate side by side (Mainline/QuestInfo.xml, LargeItemButtonTemplate).
-		MarkButton(itemButton, link, itemButton.Icon)
+		MarkButton("quest", itemButton, link, itemButton.Icon)
 	end
 end
 MarkQuestRewards = ns.toolkit:Timed(ns.module, "quest marks", MarkQuestRewards)
@@ -199,7 +239,7 @@ local function MarkLootRow(row)
 	if itemButton then
 		local slot = row:GetSlotIndex()
 		local link = GetLootSlotType(slot) == Enum.LootSlotType.Item and GetLootSlotLink(slot) or nil
-		MarkButton(itemButton, link)
+		MarkButton("loot", itemButton, link)
 	end
 end
 
@@ -216,7 +256,7 @@ MarkLootWindow = ns.toolkit:Timed(ns.module, "loot marks", MarkLootWindow)
 -- The mouse frames call it from their OnShow, so they are visible when marked.
 local function MarkRoll(frame)
 	if Off() then return end
-	MarkButton(frame.IconFrame, frame.rollID and GetLootRollItemLink(frame.rollID))
+	MarkButton("rolls", frame.IconFrame, frame.rollID and GetLootRollItemLink(frame.rollID))
 end
 
 -- Mainline/GroupLootFrame.lua, NUM_GROUP_LOOT_FRAMES.
@@ -252,7 +292,7 @@ local function MarkInbox()
 	local letters = GetInboxNumItems()
 	for i, itemButton in ipairs(inboxButtons) do
 		local index = (InboxFrame.pageNum - 1) * INBOXITEMS_TO_DISPLAY + i
-		MarkButton(itemButton, index <= letters and select(FIRST_ITEM_LINK, GetInboxHeaderInfo(index)) or nil)
+		MarkButton("inbox", itemButton, index <= letters and select(FIRST_ITEM_LINK, GetInboxHeaderInfo(index)) or nil)
 	end
 end
 MarkInbox = ns.toolkit:Timed(ns.module, "inbox marks", MarkInbox)
@@ -261,7 +301,7 @@ local function MarkLetter()
 	if Off() or not OpenMailFrame:IsValidMailID() then return end
 	for i, itemButton in ipairs(OpenMailFrame.OpenMailAttachments) do
 		-- A link, as an attachment can be a currency, whose ID could pass for an item's.
-		MarkButton(itemButton, GetInboxItemLink(InboxFrame.openMailID, i))
+		MarkButton("letter", itemButton, GetInboxItemLink(InboxFrame.openMailID, i))
 	end
 end
 MarkLetter = ns.toolkit:Timed(ns.module, "letter marks", MarkLetter)
@@ -271,7 +311,7 @@ local function MarkSendTab()
 	-- The frame has more buttons than send slots (Blizzard_MailFrame/MailFrame.lua, ATTACHMENTS_MAX_SEND).
 	for i = 1, ATTACHMENTS_MAX_SEND do
 		-- The client lists no link call for a send slot, and the item's ID reads the same look.
-		MarkButton(SendMailFrame.SendMailAttachments[i], (select(2, GetSendMailItem(i))))
+		MarkButton("send_mail", SendMailFrame.SendMailAttachments[i], (select(2, GetSendMailItem(i))))
 	end
 end
 MarkSendTab = ns.toolkit:Timed(ns.module, "send marks", MarkSendTab)
@@ -286,7 +326,7 @@ local function MarkAuctionRow(row)
 	for _, cell in ipairs(row.cells) do
 		-- The item name cell is the one with Blizzard's name truncation (AuctionHouseTableCellItemDisplayMixin).
 		if cell.HandleItemNameTruncation then
-			MarkButton(cell, item, cell.Icon, true)
+			MarkButton("auctions", cell, item, cell.Icon, true)
 		end
 	end
 end
@@ -300,7 +340,7 @@ MarkAuctionList = ns.toolkit:Timed(ns.module, "auction marks", MarkAuctionList)
 -- The large item buttons: the item to buy, the item to sell, and the selected own auction.
 local function MarkAuctionDisplay(display)
 	if Off() then return end
-	MarkButton(display.ItemButton, display:GetItemLink())
+	MarkButton("auctions", display.ItemButton, display:GetItemLink())
 end
 
 local function MarkAuctionHouse()
@@ -341,7 +381,7 @@ local function MarkOutputIcon(outputIcon, _, _, _, itemIDOrLink)
 	-- Kept while the module is off too, for the redraw when it is turned on.
 	outputItems[outputIcon] = itemIDOrLink or false
 	if Off() then return end
-	MarkButton(outputIcon, itemIDOrLink)
+	MarkButton("recipe", outputIcon, itemIDOrLink)
 end
 
 -- Recipe ID to the item it makes, which never changes. One that gives none is asked again, in case its data had not loaded.
@@ -377,8 +417,8 @@ local function MoveName(row, room)
 end
 
 -- move takes the row and the room its name leaves, 0 for none.
-local function MarkRow(row, item, move)
-	MarkButton(row, item, nil, false, ROW_MARK_LEFT)
+local function MarkRow(window, row, item, move)
+	MarkButton(window, row, item, nil, false, ROW_MARK_LEFT)
 	local mark = marks[row]
 	if mark and mark.on then
 		movedNames[row] = move
@@ -400,7 +440,7 @@ local function MarkRecipeRow(row, node)
 		item = _G.C_TradeSkillUI.GetRecipeOutputItemData(recipeID).itemID
 		recipeItems[recipeID] = item
 	end
-	MarkRow(row, item, MoveName)
+	MarkRow("recipe_list", row, item, MoveName)
 end
 MarkRecipeRow = ns.toolkit:Timed(ns.module, "recipe row marks", MarkRecipeRow)
 
@@ -427,7 +467,7 @@ local function MarkPanelRow(_, row, itemID)
 	-- Kept while the module is off too, for the redraw when it is turned on.
 	panelItems[row] = itemID or false
 	if Off() then return end
-	MarkRow(row, itemID, MovePanelName)
+	MarkRow("recipe_vacuum", row, itemID, MovePanelName)
 end
 MarkPanelRow = ns.toolkit:Timed(ns.module, "panel row marks", MarkPanelRow)
 
@@ -489,11 +529,11 @@ local function RefreshAll()
 	end
 	MarkAuctionHouse()
 	for outputIcon, item in pairs(outputItems) do
-		MarkButton(outputIcon, item)
+		MarkButton("recipe", outputIcon, item)
 	end
 	MarkRecipeRows()
 	for row, item in pairs(panelItems) do
-		MarkRow(row, item, MovePanelName)
+		MarkRow("recipe_vacuum", row, item, MovePanelName)
 	end
 end
 ns.RefreshMarks = RefreshAll

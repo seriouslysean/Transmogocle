@@ -100,15 +100,10 @@ local Count
 if ns.module.log.BETA then
 	local LogSeen = ns.toolkit:Coalesce(ns.module, function()
 		for window, results in pairs(seen) do
-			local total, of, counted = 0, {}, {}
-			for item, result in pairs(results) do
-				-- One window can give an item's ID and its link. A currency's link has no item ID.
-				local itemID = C_Item.GetItemInfoInstant(item) or item
-				if not counted[itemID] then
-					counted[itemID] = true
-					total = total + 1
-					of[result] = (of[result] or 0) + 1
-				end
+			local total, of = 0, {}
+			for _, result in pairs(results) do
+				total = total + 1
+				of[result] = (of[result] or 0) + 1
 			end
 			local STATE = ns.STATE
 			local learnable, other, have = of[STATE.LEARNABLE] or 0, of[STATE.OTHER_ITEM] or 0, of[STATE.HAVE] or 0
@@ -125,8 +120,10 @@ if ns.module.log.BETA then
 	end, LOG_DELAY, "marks log")
 
 	function Count(window, item, state, shown)
+		-- One window can give an item's ID and its link, and the latest draw counts. A currency's link has no item ID.
+		local itemID = type(item) == "string" and tonumber(item:match("|Hitem:(%d+)")) or item
 		seen[window] = seen[window] or {}
-		seen[window][item] = shown and state or state and "off" or state == nil and "loading" or "none"
+		seen[window][itemID] = shown and state or state and "off" or state == nil and "loading" or "none"
 		LogSeen()
 	end
 end

@@ -112,6 +112,7 @@ Item icons only. Each surface is one hook and one item source on the same mark (
 - Cache each item's appearance IDs for the session, so a bag update asks `GetItemInfo` once per item. They never change, so no event clears them. Clear a "no appearance" answer with the states, as the game may give nothing for an item it has not loaded fully.
 - Cache a recipe's product by recipe ID. It never changes, and a new rank is another recipe.
 - Cache step 3's answer by `itemAppearanceID`, so items that share a look ask once.
+- A beta's log gets a `marks drawn` line for each window when its counts differ from its last line: the items drawn, the marks by state, and the items left without one because the setting hides it, the item has no look or its data is still loading. One line covers three seconds of draws.
 - A bag's first open after login is a one-off within one display frame (16 ms, kit rules, "Performance"). The combined backpack, 78 buttons, 13 state reads and 14 marks made: 4.3 to 5.2 ms. Later opens average 1.3 ms. Deck, 2026-12-20, builds 872cbe6 and ba17846.
 - Cache each state by `itemModifiedAppearanceID`. Whether a look is had from another item depends on the whole appearance, so `TRANSMOG_COLLECTION_SOURCE_ADDED` and `TRANSMOG_COLLECTION_SOURCE_REMOVED` wipe every state, step 3 answer and "no appearance" answer, and redraw the shown marks (`TransmogDocumentation.lua`).
 - `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE` wipe the same caches.

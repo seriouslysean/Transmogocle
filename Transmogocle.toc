@@ -8,6 +8,7 @@
 ## X-Website: https://github.com/seriouslysean/Transmogocle
 ## X-Curse-Project-ID: 1889647
 ## SavedVariables: TransmogocleDB
+## SavedVariablesPerCharacter: TransmogocleCharDB
 ## IconTexture: Interface\AddOns\Transmogocle\Art\Icon
 ## AddonCompartmentFunc: JigBoltgripToolkit_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: JigBoltgripToolkit_OnAddonCompartmentEnter

@@ -30,6 +30,7 @@ Can't remember which looks you've already collected? Transmogocle spots the ones
 
 ## Settings
 
+- **Character Specific Settings** lets one character keep its own settings
 - **Enable Transmogocle** turns the marks on or off
 - **Mark Appearances** chooses which appearances get a mark on items
   - **Uncollected** marks appearances you haven't collected

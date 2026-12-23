@@ -64,18 +64,23 @@ local function DeviceName(module)
 	return InDeviceColor(module, module.title)
 end
 
--- line is a Voice.lua entry ({ noise, report, reportOne }): the arguments format the report, and a first argument of 1
--- picks reportOne.
+-- line is a Voice.lua entry ({ noise, report, reportOne, notice }): the arguments format the report, and a first argument
+-- of 1 picks reportOne. The notice, the game's side of it, ends the line in light grey parentheses (toolkit decision 0146).
 function work:Say(module, line, ...)
-	local noise, report = line, ...
+	local noise, words, notice = line, (...), nil
+	local report = words
 	if type(line) == "table" then
-		noise = line.noise
-		report = (... == 1 and line.reportOne) or line.report
-		if type(report) == "string" and select("#", ...) > 0 then report = report:format(...) end
+		noise, notice = line.noise, line.notice
+		words = (... == 1 and line.reportOne) or line.report
+		report = type(words) == "string" and select("#", ...) > 0 and words:format(...) or words
 	end
 	assert(type(noise) == "string" and noise ~= "" and type(report) == "string" and report ~= "",
 		("%s: a voiced line needs a noise and a report (docs/rules.md, \"Voice\")"):format(tostring(module.title)))
-	core:Print(("%s %s"):format(L["Boltgrip's %s %s."]:format(DeviceName(module), noise), report), core.LINE_COLOR)
+	local text = ("%s %s"):format(L["Boltgrip's %s %s."]:format(DeviceName(module), noise), report)
+	if notice then text = ("%s %s"):format(text, LIGHTGRAY_FONT_COLOR:WrapTextInColorCode(("(%s)"):format(notice))) end
+	core:Print(text, core.LINE_COLOR)
+	-- The words before the arguments go in, so no player's name reaches the log.
+	if module.log then module.log.beta("said", "line", words, "notice", notice) end
 end
 
 -- An item in a chat line, as the game names items in chat: its link, else its name while it loads.
@@ -109,8 +114,8 @@ end
 -- Forwarders: a module reaches the core only through this file.
 -- A temporary value for a CVar, shared with the other modules that want it: returns the value before it was raised, if this
 -- call raised it.
-function work:HoldCVar(module, name, value)
-	return core:HoldCVar(module, name, value)
+function work:HoldCVar(module, name, value, kind)
+	return core:HoldCVar(module, name, value, kind)
 end
 
 function work:ReleaseCVar(module, name)
@@ -130,6 +135,7 @@ end
 
 function work:Print(text)
 	core:Print(text)
+	if self.speaker then self.speaker.log.beta("said", "notice", text) end
 end
 
 function work:Debug(text)
@@ -212,6 +218,7 @@ function work:NewModule(addonName, class, command)
 		SetLevel(module)
 		self.records[addonName] = module
 	end
+	self.speaker = module -- whose log a plain notice goes in, LoadSaved's before RegisterModule too
 	module.class = class or module.class
 	module.command = command or module.command or addonName:lower()
 	return module
@@ -316,6 +323,7 @@ function work:RegisterModule(addonName, class)
 	-- The core's addon menu handler opens the page through this, since the core calls only its own code.
 	module.openOptions = function() work:OpenOptions(module) end
 	self.records[addonName] = module
+	self.speaker = module
 	module.class = class or module.class
 	return module
 end
@@ -324,7 +332,7 @@ end
 -- page is instead.
 function work:OpenOptions(module)
 	if core.IsGamepadUI() then
-		core:Print(L["Find it in Options, then %s, %s, %s."]:format(ADDONS, core.title, module.title))
+		self:Print(L["Find it in Options, then %s, %s, %s."]:format(ADDONS, core.title, module.title))
 	else
 		Settings.OpenToCategory(module.category:GetID())
 	end
@@ -428,12 +436,14 @@ function work:Place(module)
 	return unpack(pairsList)
 end
 
--- The character's level and profession ranks, which the game does not have yet when the session line is written.
+-- The character's level and profession ranks and the UI scale, which the game does not have yet when the session line is
+-- written: it reads no ranks and a scale of 1.
 local characterLines = {}
 local function LogCharacter(module)
 	if not core:IsLogging(module) then return end
 	local _, _, level, skills = work.CharacterFacts()
-	local line = core.LogLine("character", "level", level, "skills", skills ~= "" and skills or nil)
+	local line = core.LogLine("character", "level", level, "skills", skills ~= "" and skills or nil,
+		"ui_scale", UIParent and UIParent:GetEffectiveScale())
 	if line == characterLines[module.addon] then return end
 	characterLines[module.addon] = line
 	core:Log(module, line)
@@ -479,8 +489,7 @@ end
 local function Device()
 	local width, height = GetPhysicalScreenSize()
 	local pad = C_GamePad and C_GamePad.IsEnabled()
-	return "locale", GetLocale(), "screen", ("%sx%s"):format(tostring(width), tostring(height)),
-		"ui_scale", UIParent and UIParent:GetEffectiveScale(), "gamepad", pad and "on" or "off",
+	return "locale", GetLocale(), "screen", ("%sx%s"):format(tostring(width), tostring(height)), "gamepad", pad and "on" or "off",
 		"pad_device", pad and C_GamePad.GetActiveDeviceID() or nil
 end
 
@@ -906,20 +915,24 @@ function work.ChatBlock()
 	return nil
 end
 
+-- A tooltip's note, a blank line under the text and green, as Blizzard sets the extra line of its own rows
+-- (Blizzard_Settings.lua, CreateOptionsInitTooltip).
+local function WithNote(text, note)
+	if not note then return text end
+	return (text and text .. "\n\n" or "") .. GREEN_FONT_COLOR:WrapTextInColorCode(note)
+end
+
 -- Tooltip text of a row: its tooltip, one line per option for a choice, then its note. The tooltip is the
 -- only place addon text can sit beside a Blizzard control without a row of the module's own.
 local function RowTooltip(row)
 	local lines = { row.tooltip }
 	for _, choice in ipairs(row.kind == "choice" and row.values or {}) do
-		-- Each option as a gold heading over its sentence, the way Blizzard's tooltips set a name over its text;
-		-- settings text takes no colons.
+		-- Each option a blank line below the last, its name in white before its sentence, as the same function lists a dropdown's.
 		if choice.description then
-			lines[#lines + 1] = "\n" .. NORMAL_FONT_COLOR:WrapTextInColorCode(choice.label)
-			lines[#lines + 1] = choice.description
+			lines[#lines + 1] = ("\n%s: %s"):format(HIGHLIGHT_FONT_COLOR:WrapTextInColorCode(choice.label), choice.description)
 		end
 	end
-	lines[#lines + 1] = row.note
-	return #lines > 0 and table.concat(lines, "\n") or nil
+	return WithNote(#lines > 0 and table.concat(lines, "\n") or nil, row.note)
 end
 
 -- A row the share's chat decides (row.chat) takes its tooltip from a function, which Blizzard's settings accept: the row's
@@ -1041,13 +1054,17 @@ end
 -- spec: SourceChoices' fields, label ("Track Recipes From"), shareTooltip, shareNote and onChange.
 function work:SourceRows(module, options, spec)
 	local choices = self:SourceChoices(spec)
-	-- A saved level the module does not offer becomes the nearest one below it that it does, or the lowest offered.
-	if type(options.sourceLevel) == "number" then
-		local nearest = choices[1].value
-		for _, choice in ipairs(choices) do
-			if choice.value <= options.sourceLevel then nearest = choice.value end
+	-- A saved level the module does not offer becomes the nearest one below it that it does, or the lowest offered. Both sets
+	-- where a character can have its own, since either can come into use without a new login.
+	local character = module.characterOptions
+	for _, store in ipairs(character and { character.account, character.own.settings } or { options }) do
+		if type(store.sourceLevel) == "number" then
+			local nearest = choices[1].value
+			for _, choice in ipairs(choices) do
+				if choice.value <= store.sourceLevel then nearest = choice.value end
+			end
+			store.sourceLevel = nearest
 		end
-		options.sourceLevel = nearest
 	end
 	local notes = {}
 	notes[1] = spec.shareTooltip
@@ -1063,10 +1080,17 @@ end
 -- Greys a row while the checkbox it belongs to is off, the way Blizzard's child rows grey, without
 -- SetParentInitializer: that writes a field Options search reads unprotected, and the taint reaches what search shows.
 -- The change is heard by the parent setting's variable, the same event Blizzard's children listen for.
-local function PutUnder(initializer, variable, parent)
-	initializer:Indent()
-	initializer:AddModifyPredicate(function() return parent:GetValue() end)
-	initializer:AddEvaluateStateCVar(variable)
+-- A row under the addon's own Enable checkbox greys and stays in line, as Blizzard greys a row that is no child
+-- (Audio.lua, Use Discord Client Settings). A row under another option greys with that option's parent too.
+local ENABLE_KEY = "enabled"
+local function PutUnder(initializer, module, checkboxes, key)
+	if key ~= ENABLE_KEY then initializer:Indent() end
+	while key do
+		local parent = checkboxes[key]
+		initializer:AddModifyPredicate(function() return parent.setting:GetValue() end)
+		initializer:AddEvaluateStateCVar(module.addon .. "_" .. key)
+		key = parent.under
+	end
 end
 
 local function BuildRows(module, db, sections, settings, checkboxes)
@@ -1075,11 +1099,14 @@ local function BuildRows(module, db, sections, settings, checkboxes)
 		if section.heading then layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(section.heading, section.tooltip)) end
 		for _, row in ipairs(section.rows) do
 			local setting, initializer
-			local store, default = db, row.default
+			local store, default = row.store or db, row.default
 			if row.kind == "choice" then store, default = ChoiceStore(store, row.values, row.default) end
 			if row.key then
+				-- Only CharacterRow has no default; its value is always there to take the type from.
+				local sample = default
+				if sample == nil then sample = store[row.key] end
 				setting = Settings.RegisterAddOnSetting(category, module.addon .. "_" .. row.key, row.key, store,
-					Settings.VarType[VAR_TYPES[type(default)]], row.label, default)
+					Settings.VarType[VAR_TYPES[type(sample)]], row.label, default)
 				settings[row.key] = setting
 			end
 			if row.kind == "checkbox" then
@@ -1118,20 +1145,97 @@ local function BuildRows(module, db, sections, settings, checkboxes)
 			end
 			if row.under then
 				-- A child built before its parent would silently stay a top-level, always-clickable row.
-				local parent = assert(checkboxes[row.under], ("row %q: under %q must name a checkbox listed above it"):format(
+				assert(checkboxes[row.under], ("row %q: under %q must name a checkbox listed above it"):format(
 					tostring(row.key), tostring(row.under)))
-				PutUnder(initializer, module.addon .. "_" .. row.under, parent)
+				PutUnder(initializer, module, checkboxes, row.under)
 			end
-			if row.kind == "checkbox" then checkboxes[row.key] = setting end
+			if row.kind == "checkbox" then checkboxes[row.key] = { setting = setting, under = row.under } end
 		end
 	end
+end
+
+-- A character's own options on a page that saves on the account (decision 0144). The two sets stay apart, each in its own
+-- saved table. The module reads and writes its options through the table returned here, which goes to the set in use, as
+-- ChoiceStore does for one row. A write goes there whether or not the set holds the key yet; a read of one it lacks, such
+-- as an option added since, gives the account's. A working build's rows are always the account's (`shared`).
+function work:CharacterSettings(module, account)
+	local own = assert(module.characterSaved, "CharacterSettings needs LoadSaved's spec.character")
+	own.characterSettings = own.characterSettings == true
+	if own.characterSettings then own.settings = own.settings or {} end
+	module.log.release("character settings", "on", own.characterSettings)
+	local shared = {}
+	local function InUse(key) return own.characterSettings and not shared[key] and own.settings or account end
+	local options = setmetatable({}, {
+		__index = function(_, key)
+			local value = InUse(key)[key]
+			if value == nil then return account[key] end
+			return value
+		end,
+		__newindex = function(_, key, value) InUse(key)[key] = value end,
+	})
+	module.characterOptions = { options = options, account = account, own = own, shared = shared }
+	return options
+end
+
+-- The character's set holds a value for every row, so the account's never shows through. One it lacks, at the first
+-- turn-on or for an option added since, starts from the account's; one whose row is gone goes.
+local function FillOwn(own, account, rows)
+	local kept = {}
+	for key, row in pairs(rows) do
+		if own.settings then kept[key] = own.settings[key] end
+		if kept[key] == nil then kept[key] = account[key] end
+		if kept[key] == nil then kept[key] = row.default end
+	end
+	own.settings = kept
+end
+
+-- The checkbox, in Blizzard's words (ChatConfigFrame.lua, text to speech). It has no default, so the page's Defaults
+-- button resets the set in use and never swaps the two.
+local function CharacterRow(module, sections, settings)
+	local character, rows = module.characterOptions, {}
+	local account, own = character.account, character.own
+	for _, section in ipairs(sections) do
+		for _, row in ipairs(section.rows) do
+			if row.key and section.place == "working" then
+				character.shared[row.key] = true
+			elseif row.key then
+				rows[row.key] = row
+				-- Blizzard writes a checkbox's default only in the set in use, and its panel fails on a setting with no value.
+				if row.kind == "checkbox" and account[row.key] == nil then account[row.key] = row.default end
+			end
+		end
+	end
+	if own.characterSettings then FillOwn(own, account, rows) end
+	return { kind = "checkbox", key = "characterSettings", store = own, label = CHARACTER_SPECIFIC_SETTINGS,
+		tooltip = CHARACTER_SPECIFIC_SETTINGS_TOOLTIP, onChange = function(on)
+			if on then FillOwn(own, account, rows) end
+			module.log.release("character settings", "on", on)
+			-- The rows on the page and the module both hear each value that differs, as they do when the player changes it.
+			for key, row in pairs(rows) do
+				local accounts = account[key]
+				if accounts == nil then accounts = row.default end
+				if own.settings and own.settings[key] ~= accounts then settings[key]:NotifyUpdate() end
+			end
+		end }
+end
+
+-- First on the page, as Blizzard's is on Keybindings (Keybindings.lua:303), because the Enable checkbox is in the set too.
+local function AddCharacterRow(module, ordered, settings)
+	local row = CharacterRow(module, ordered, settings)
+	local lead = ordered[1] and ordered[1].place == "lead" and table.remove(ordered, 1)
+	table.insert(ordered, 1, { place = "lead", rows = { row, unpack(lead and lead.rows or {}) } })
 end
 
 -- The page in its one order. A working section is held until FinishModule has added Commands, so it sits at the very
 -- bottom; its settings join the returned table then.
 function work:BuildOptions(module, db, sections)
 	local settings, checkboxes, main, working = {}, {}, {}, {}
-	for _, section in ipairs(OrderedSections(module, sections)) do
+	local ordered = OrderedSections(module, sections)
+	if module.characterOptions then
+		assert(module.characterOptions.options == db, "BuildOptions needs the table CharacterSettings returned")
+		AddCharacterRow(module, ordered, settings)
+	end
+	for _, section in ipairs(ordered) do
 		table.insert(section.place == "working" and working or main, section)
 	end
 	BuildRows(module, db, main, settings, checkboxes)
@@ -1171,7 +1275,7 @@ function work:FinishModule(module)
 				-- help's line with the period a tooltip ends in.
 				module.layout:AddInitializer(CreateSettingsButtonInitializer(
 					entry.label or ("/" .. command.name .. " " .. entry.action), entry.button or L["Run"], function() entry.run("") end,
-					entry.description .. "." .. (entry.note and "\n" .. entry.note or ""), false))
+					WithNote(entry.description .. ".", entry.note), false))
 			end
 		end
 	end
@@ -1210,7 +1314,9 @@ function work:PrintHelp(name)
 	local rows = {}
 	AddEntries(rows, command, false)
 	AddEntries(rows, command, true)
-	core:PrintBlock(L["%s commands:"]:format(command.title), rows)
+	local header = L["%s commands:"]:format(command.title)
+	core:PrintBlock(header, rows)
+	if self.speaker then self.speaker.log.beta("said", "notice", header) end
 end
 
 function work:Dispatch(name, message)

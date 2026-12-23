@@ -1,9 +1,8 @@
 local _, ns = ...
 
 -- A working build's probes. The TOC's debug block keeps this file out of every player's build.
--- question rolls: which roll items get which state, on the mouse frames and the gamepad list?
 -- question shared look: does asking each item of a look disagree with the game only for looks the class can't wear?
--- question not collectable: which source type does the game give an item nobody can collect, such as Arclight Spanner?
+-- question not collectable: does the game's account answer say no only for an item nobody can collect, such as Arclight Spanner, and which source type does it give one?
 
 -- One line for each answer and source type, since a class can't wear many looks.
 local seen = {}
@@ -25,24 +24,11 @@ function ns.ProbeLook(source, had)
 	if not had and hasData and not canCollect then
 		local sourceInfo = C_TransmogCollection.GetSourceInfo(source)
 		local sourceType = tostring(sourceInfo and sourceInfo.sourceType)
-		if First("type " .. sourceType) then
-			ns.module.log.working("not collectable", "source", source, "type", sourceType)
+		-- Blizzard's own test for an item transmog can't use, apart from one this class can't use
+		-- (Mainline/DressUpFrames.lua, DressUpCustomSetDetailsSlotMixin:OnEnter).
+		local _, account = C_TransmogCollection.AccountCanCollectSource(source)
+		if First("type " .. sourceType .. " " .. tostring(account)) then
+			ns.module.log.working("not collectable", "source", source, "type", sourceType, "account", account)
 		end
-	end
-end
-
-local rollItems = {}
-
-function ns.ProbeRoll(frame, link, state)
-	if link and frame.IconFrame:IsVisible() then
-		table.insert(rollItems, tostring(C_Item.GetItemInfoInstant(link)) .. ":" .. tostring(state))
-	end
-end
-
--- The rolls of a pass, with those the hook marked since the last one.
-function ns.ProbeRollPass()
-	if #rollItems > 0 then
-		ns.module.log.working("rolls", "items", (table.concat(rollItems, ",")))
-		wipe(rollItems)
 	end
 end

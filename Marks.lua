@@ -100,19 +100,24 @@ local Count
 if ns.module.log.BETA then
 	local LogSeen = ns.toolkit:Coalesce(ns.module, function()
 		for window, results in pairs(seen) do
-			local items, of = 0, {}
-			for _, result in pairs(results) do
-				items = items + 1
-				of[result] = (of[result] or 0) + 1
+			local total, of, counted = 0, {}, {}
+			for item, result in pairs(results) do
+				-- One window can give an item's ID and its link. A currency's link has no item ID.
+				local itemID = C_Item.GetItemInfoInstant(item) or item
+				if not counted[itemID] then
+					counted[itemID] = true
+					total = total + 1
+					of[result] = (of[result] or 0) + 1
+				end
 			end
 			local STATE = ns.STATE
 			local learnable, other, have = of[STATE.LEARNABLE] or 0, of[STATE.OTHER_ITEM] or 0, of[STATE.HAVE] or 0
 			local off, none, loading = of.off or 0, of.none or 0, of.loading or 0
-			-- Blizzard redraws the same window again and again.
-			local counts = table.concat({ items, learnable, other, have, off, none, loading }, " ")
+			-- Blizzard redraws a window again and again, so counts that match its last line are not written.
+			local counts = table.concat({ total, learnable, other, have, off, none, loading }, " ")
 			if lastCounts[window] ~= counts then
 				lastCounts[window] = counts
-				ns.module.log.beta("marks drawn", "window", window, "items", items, "uncollected", learnable, "shared", other,
+				ns.module.log.beta("marks drawn", "window", window, "total", total, "uncollected", learnable, "shared", other,
 					"collected", have, "setting_hides", off, "no_mark", none, "loading", loading)
 			end
 		end

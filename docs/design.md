@@ -28,8 +28,8 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 - Blizzard walks the same list when an item can't be collected (`Blizzard_FrameXMLUtil/CollectionsUtil.lua`, `GetPreferredSourceID`).
 - Half of all looks have one item and 95% have five or fewer. The longest list has 67 (client data 1.60.1.71542).
 - Without `hasItemData`, ask again on `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE`, as Blizzard does (same file; `TransmogDocumentation.lua`).
-- Any character learns any look on Forever: one it can't wear is learned by selling or disenchanting the item. `canCollect` answers only for equipping, so it decides nothing. Measured on the Deck, 2026-12-17, build 1699a76: a druid sold Training Sword of the Eagle (item 8178, `canCollect` false, `isAnySourceValidForPlayer` false) and the game added it to the collection; 26 other items that character can't use read as collected.
-- A class-locked look is learned too: the same druid has Red Defias Mask (item 7997, rogue only) collected. Measured on the Deck, 2026-12-17, build 6b04e43. The same reading gave nothing from `GetAppearanceInfoBySource` for the sold sword while `PlayerHasTransmog` said had, so step 2 decides Have.
+- Any character learns any look on Forever: one it can't wear is learned by selling the item. Whether disenchanting it teaches the look too has not been seen. `canCollect` answers only for equipping, so it decides nothing. Measured on the Deck, 2026-12-17, build 1699a76: a druid sold Training Sword of the Eagle (item 8178, `canCollect` false, `isAnySourceValidForPlayer` false) and the game added it to the collection; 26 other items that character can't use read as collected.
+- A class-locked look can be in the collection: the same druid has Red Defias Mask (item 7997, rogue only) collected. Which character learned it is not known. Measured on the Deck, 2026-12-17, build 6b04e43. The same reading gave nothing from `GetAppearanceInfoBySource` for the sold sword while `PlayerHasTransmog` said had, so step 2 decides Have.
 
 ## Marks
 

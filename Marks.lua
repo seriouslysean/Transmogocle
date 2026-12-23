@@ -37,7 +37,7 @@ end
 
 -- Enable Transmogocle off: every pass stops before reading an item. RefreshAll hid the marks when it changed.
 local function Off()
-	return ns.db.enabled == false
+	return ns.options.enabled == false
 end
 
 -- Only this file shows or hides a mark, so mark.on is always what the player sees.
@@ -99,7 +99,7 @@ local function MarkButton(itemButton, item, corner, small, rowLeft)
 		waitingForData = true
 	end
 	-- A choice saves its value only once changed, and a saved value no stop has reads as the default.
-	if not state or SHOWN_FROM[state] > (STOP[ns.db.marks] or STOP[ns.MARKS_DEFAULT]) then
+	if not state or SHOWN_FROM[state] > (STOP[ns.options.marks] or STOP[ns.MARKS_DEFAULT]) then
 		Hide(itemButton)
 		return
 	end

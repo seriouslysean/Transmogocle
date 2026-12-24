@@ -32,7 +32,7 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 - Disenchanting teaches a look too. Seen on the Deck, 2026-12-20: a priest cast it five times in two minutes and the game reported four looks added, with no vendor open. The log doesn't name the items, so it doesn't show that the priest couldn't wear them.
 - `AccountCanCollectSource` is no better a test. It gave false for ordinary drops, such as item 15244 (Deck, 2026-12-23, build adbade3).
 - Tools such as Arclight Spanner get no mark (seen on the Deck, 2026-12-23, build adbade3, at All).
-- A class-locked look is learned too: Red Defias Mask (item 7997, rogue only) read as collected on an account with no rogue. The owner reports the same druid learned it; the log doesn't show how. Measured on the Deck, 2026-12-17, build 6b04e43. The same reading gave nothing from `GetAppearanceInfoBySource` for the sold sword while `PlayerHasTransmog` said had, so step 2 decides Have.
+- A class-locked look is learned too: Red Defias Mask (item 7997, rogue only) read as collected on an account with no rogue. That druid is reported to have learned it. The log doesn't show how. Measured on the Deck, 2026-12-17, build 6b04e43. The same reading gave nothing from `GetAppearanceInfoBySource` for the sold sword while `PlayerHasTransmog` said had, so step 2 decides Have.
 
 ## Marks
 
@@ -119,7 +119,7 @@ Item icons only. Each surface is one hook and one item source on the same mark (
 - Cache a recipe's product by recipe ID. It never changes, and a new rank is another recipe.
 - Cache step 3's answer by `itemAppearanceID`, so items that share a look ask once.
 - A beta's log gets a `marks drawn` line for each window when its counts differ from its last line: the items drawn, the marks by state, and the items left without one because the setting hides it, the item has no look or its data is still loading. One line covers three seconds of draws.
-- A bag's first open after login is a one-off within one display frame (16 ms, kit rules, "Performance"). The combined backpack, 78 buttons, 13 state reads and 14 marks made: 4.3 to 5.2 ms. Later opens average 1.3 ms. Deck, 2026-12-20, builds 872cbe6 and ba17846.
+- A bag's first open after login is a one-off within one display frame (16 ms, the toolkit's rules, "Performance"). The combined backpack, 78 buttons, 13 state reads and 14 marks made: 4.3 to 5.2 ms. Later opens average 1.3 ms. Deck, 2026-12-20, builds 872cbe6 and ba17846.
 - Cache each state by `itemModifiedAppearanceID`. Whether a look is had from another item depends on the whole appearance, so `TRANSMOG_COLLECTION_SOURCE_ADDED` and `TRANSMOG_COLLECTION_SOURCE_REMOVED` wipe every state, step 3 answer and "no appearance" answer, and redraw the shown marks (`TransmogDocumentation.lua`).
 - `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE` wipe the same caches.
 - Longest pass per surface with every mark drawn on its button, Deck, 2026-12-23, build adbade3: bags 3.2 ms, auction house 2.1, quest rewards 1.2, a recipe list 0.7, merchant 0.6, inbox 0.6. One recipe row takes 0.02 ms on average.

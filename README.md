@@ -25,8 +25,10 @@ Can't remember which looks you've already collected? Transmogocle spots the ones
 
 ## Features
 
-- Marks items with an appearance you haven't collected, in your bags, the bank, loot and rolls, vendors, quest rewards, mail, the auction house and the professions window
-- Set "Mark Appearances" to also mark Shared Appearances, or All
+- Marks items with an appearance you haven't collected
+- Works in your bags, bank and mail, on loot and quest rewards, and at vendors, the auction house and the professions window
+- Can mark Shared Appearances too
+- Works with a controller
 
 ## Settings
 

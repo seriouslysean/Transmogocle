@@ -2,7 +2,7 @@
 
 ## Setup
 
-- Turn on the pre-push hook once per clone: `git config core.hooksPath .githooks`.
+- Turn on the pre-push hook once per clone with `git config core.hooksPath .githooks`, unless the machine's own pre-push hook already runs `scripts/check`.
 - Copy a build into the game with `scripts/deploy-mac` or `scripts/deploy-deck`, never a link. Each runs the checks first and stamps the copied TOC with the commit and time.
 - A new addon folder shows in the game after a restart. After that, `/reload` loads each copy.
 

@@ -532,8 +532,11 @@ local function RefreshAll()
 		MarkButton("recipe", outputIcon, item)
 	end
 	MarkRecipeRows()
+	-- A row its list has put away is hidden, and is announced again before it is shown.
 	for row, item in pairs(panelItems) do
-		MarkRow("recipe_vacuum", row, item, MovePanelName)
+		if row:IsShown() then
+			MarkRow("recipe_vacuum", row, item, MovePanelName)
+		end
 	end
 end
 ns.RefreshMarks = RefreshAll

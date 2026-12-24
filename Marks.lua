@@ -388,23 +388,25 @@ end
 local recipeItems = {}
 local recipeScrollBox
 
--- A recipe row's mark sits between the skill arrow and the name. The arrow's slot ends 17 in from the row's left, and the
--- name starts 4 after it (Blizzard_ProfessionsRecipeList.xml, SkillUps and Label).
-local ROW_MARK_LEFT = 20
-local NAME_GAP = 4
--- How far a marked row's name moves right.
+-- A recipe row's mark sits left of the skill arrow. A marked row's arrow and name move right to make room.
+local ROW_MARK_LEFT = 3
 local MARK_ROOM = 17
+-- Where Blizzard puts the arrow's slot, which its name is anchored to (Blizzard_ProfessionsRecipeList.xml, SkillUps).
+local ARROW_LEFT = -9
 -- What Blizzard's own width leaves free past the name (Blizzard_ProfessionsRecipeList.lua, ProfessionsRecipeListRecipeMixin:Init).
 local ROW_PADDING = 10
 
--- Rows whose name is moved, each with the function that moves it.
+-- Rows whose arrow and name are moved, each with the function that moves it.
 local movedNames = setmetatable({}, { __mode = "k" })
 
--- Moves a name in Blizzard's list and fits it before the row's end. Blizzard's width is meant to leave room for the craft
--- count and leaves none, as hasCount is not set where it is read (same Init). Blizzard's tooltip shows a cut name in full.
+-- Moves the arrow and the name in Blizzard's list and fits the name before the row's end. Blizzard's width is meant to
+-- leave room for the craft count and leaves none, as hasCount is not set where it is read (same Init). Blizzard's tooltip
+-- shows a cut name in full.
 local function MoveName(row, room)
 	local label, count, lock = row.Label, row.Count, row.LockedIcon
-	label:SetPoint("LEFT", row.SkillUps, "RIGHT", NAME_GAP + room, 0)
+	-- Blizzard lifts an Optimal arrow one pixel, so its height is kept.
+	local _, _, _, _, lift = row.SkillUps:GetPoint(1)
+	row.SkillUps:SetPoint("LEFT", row, "LEFT", ARROW_LEFT + room, lift)
 	local taken = row.SkillUps:GetWidth() + (lock:IsShown() and lock:GetWidth() or 0)
 	if room == 0 then
 		taken = taken + ROW_PADDING
@@ -455,7 +457,7 @@ MarkRecipeRows = ns.toolkit:Timed(ns.module, "recipe list marks", MarkRecipeRows
 local RefitRecipeNames = ns.toolkit:Coalesce(ns.module, MarkRecipeRows, nil, "recipe counts")
 
 -- Recipe Vacuum's list, when it is installed. It tells of each row it draws and the item the recipe makes, and its row's
--- LeaveRoom moves the name. Neither addon needs the other: with no listener or no sender, nothing happens.
+-- LeaveRoom moves the arrow and the name. Neither addon needs the other: with no listener or no sender, nothing happens.
 local PANEL_ROW_EVENT = "RecipeVacuum.RowShown"
 local panelItems = setmetatable({}, { __mode = "k" })
 

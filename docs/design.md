@@ -102,8 +102,9 @@ Item icons only. Each surface is one hook and one item source on the same mark (
 - Buyback items come from `C_MerchantFrame.GetBuybackItemID`. Never ask it for slot 0.
 - An auction house row's 14 px icon gets the same mark at 9 px on its top-right corner, overhang 1. Chosen on the Mac over a mark at the row's end (2026-12-18, build 1275c05, captures WoWScrnShot_121826_144210 and 144220).
 - A recipe item (plans, patterns) gets no mark. Its product is marked in the professions window, as a player may not have the profession.
-- A recipe row has no item icon, so its mark sits between the skill arrow and the name, and a marked row's name moves 17 px right (`Blizzard_ProfessionsRecipeList.xml`, `SkillUps` and `Label`).
-- Recipe Vacuum's rows use the same row template and get the same mark. It triggers `RecipeVacuum.RowShown` on `EventRegistry` with the row and the item ID, and its row's `LeaveRoom(px)` moves the name. Neither addon needs the other.
+- A recipe row has no item icon, so its mark sits left of the skill arrow, and a marked row's arrow and name move 17 px right (`Blizzard_ProfessionsRecipeList.xml`, `SkillUps` and `Label`).
+- Known gap: Blizzard writes a number left of the arrow on a recipe that gives more than one skill point (`ProfessionsRecipeListRecipeMixin:Init`). It would touch the mark. No such recipe has been seen.
+- Recipe Vacuum's rows use the same row template and get the same mark. It triggers `RecipeVacuum.RowShown` on `EventRegistry` with the row and the item ID, and its row's `LeaveRoom(px)` moves the arrow and the name. Neither addon needs the other.
 - A marked row's name is cut so its craft count ends inside the row. Blizzard's own width leaves the count no room, because `hasCount` is not set in `ProfessionsRecipeListRecipeMixin:Init`. Seen on the Deck, 2026-12-23, build adbade3: a mark at the right edge covered the count of Double-stitched Woolen Shoulders.
 - Row marks read only the rows the scroll box has on screen, on Blizzard's own redraws, never a whole list and never every frame. Measure a long list's first open on the Deck before calling it done.
 - Mark Blizzard's windows, and Recipe Vacuum's list. A window another addon draws in place of Blizzard's gets no marks.

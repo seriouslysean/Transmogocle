@@ -25,14 +25,17 @@ local function SourceID(item)
 	end
 	local look, modified = C_TransmogCollection.GetItemInfo(item)
 	if modified then
+		if ns.ProbeLook then ns.ProbeLook(item, "look") end
 		sourceOf[item] = modified
 		lookOf[modified] = look
 		return modified
 	end
 	if C_Item.IsItemDataCachedByID(item) then
+		if ns.ProbeLook then ns.ProbeLook(item, "none") end
 		noLook[item] = true
 		return false
 	end
+	if ns.ProbeLook then ns.ProbeLook(item, "loading") end
 	return nil
 end
 

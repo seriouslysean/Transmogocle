@@ -1,6 +1,6 @@
 # Design
 
-Transmogocle marks an item's icon with whether the current character has its appearance. Client WoW Forever 1.60.1 (71542). Blizzard's UI source is the `forever` branch at that build (d3c9f5a).
+Transmogocle marks an item's icon with whether the current character has its appearance. Client WoW Forever 1.60.1 (71619). Blizzard's UI source is the `forever` branch at that build (2b3f09328).
 
 ## The job
 
@@ -26,11 +26,14 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 
 - Never use `GetAppearanceInfoBySource` for step 3. Its `appearanceIsCollected` answers for what this class can wear. In 424 logged reads on the Deck, all 148 of a collected item the class can't wear gave false, and all 201 of a wearable one gave true.
 - Blizzard walks the same list when an item can't be collected (`Blizzard_FrameXMLUtil/CollectionsUtil.lua`, `GetPreferredSourceID`).
-- Half of all looks have one item and 95% have five or fewer. The longest list has 67 (client data 1.60.1.71542).
+- Half of all looks have one item and 97% have five or fewer. The longest list has 67 (client data 1.60.1.71619).
+- Known gap: nothing asks the game to load an item it hasn't loaded, so such an item has no mark until its window is drawn again. On the Deck, 2026-12-24, build 45d6d2a, 12 cooking rows read as loading and no item data event came. Food has no look, so no mark was missing. A working build's `late look` line shows whether an item with a look ever waits.
 - Without `hasItemData`, ask again on `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE`, as Blizzard does (same file; `TransmogDocumentation.lua`).
 - Any character learns any look on Forever: selling an item it can't wear teaches the look. `canCollect` answers only for equipping, so it decides nothing. Measured on the Deck, 2026-12-17, build 1699a76: a druid sold Training Sword of the Eagle (item 8178, `canCollect` false, `isAnySourceValidForPlayer` false) and the game added it to the collection; 26 other items that character can't use read as collected.
 - Disenchanting teaches a look too. Seen on the Deck, 2026-12-20: a priest cast it five times in two minutes and the game reported four looks added, with no vendor open. The log doesn't name the items, so it doesn't show that the priest couldn't wear them.
 - `AccountCanCollectSource` is no better a test. It gave false for ordinary drops, such as item 15244 (Deck, 2026-12-23, build adbade3).
+- Ammunition and thrown weapons get no mark. The client's table has a row for them, but the game gave no appearance for the eight a vendor sold (Deck, 2026-12-17, build 44ecd77).
+- Every item the log names since 2026-12-20, 56 in 431 readings, got a mark only if the client's table has an appearance for it (`ItemModifiedAppearance`, 1.60.1.71619).
 - Tools such as Arclight Spanner get no mark (seen on the Deck, 2026-12-23, build adbade3, at All).
 - A class-locked look is learned too: Red Defias Mask (item 7997, rogue only) read as collected on an account with no rogue. That druid is reported to have learned it. The log doesn't show how. Measured on the Deck, 2026-12-17, build 6b04e43. The same reading gave nothing from `GetAppearanceInfoBySource` for the sold sword while `PlayerHasTransmog` said had, so step 2 decides Have.
 
@@ -54,11 +57,11 @@ Draw the mark as five textures the item button itself draws, Blizzard's form for
 - Smart navigation hooks `CreateFrame` only (`Blizzard_GamepadSmartNavigation/SmartNavigation.lua`), not `CreateTexture`.
   - Deck, 2026-12-18, build 227fe36: marks made and seen in the loot window, d-pad moves through its rows, no blocked action.
   - Bags, Deck, 2026-12-19, build a036037, only Transmogocle enabled: marks seen in the combined backpack, d-pad moves through it, marks shown with the bags opened in combat, and a sword looted in combat marked owned in its new slot. `tools/deck-smoke.sh` exit 0.
-  - Merchant, mail, auction house and quest log, Deck, 2026-12-23, build adbade3: marks seen on the right items. A merchant's second page and a quest giver's rewards wait for a look in game.
+  - Merchant, mail, auction house and quest log, Deck, 2026-12-23, build adbade3: marks seen on the right items. A merchant's second page and a quest giver's rewards, Deck, 2026-12-24, build 45d6d2a.
 - Never make a frame with a Blizzard parent. Smart navigation then refreshes the parent's gamepad panel from addon code (`SetupFrameHooks`, `UpdateParent`), the game refuses it, and the player sees "Interface action failed because of an AddOn".
 - Mark a button whether or not it shows. A bank button and a send slot are set up while hidden.
 - Remember that a mark is shown, and touch its textures only on a change.
-- Ask by item ID where Blizzard gives one. Ask by link where the slot can hold a currency (a vendor's page, a letter's attachment), as a currency's ID could pass for an item's. Each item with a look has one look (client data 1.60.1.71542), and a link is a long string built again on each read. Check this again on a client update.
+- Ask by item ID where Blizzard gives one. Ask by link where the slot can hold a currency (a vendor's page, a letter's attachment), as a currency's ID could pass for an item's. Each item with a look has one look (client data 1.60.1.71619), and a link is a long string built again on each read. Check this again on a client update.
 - Keep each button's mark and state in weak tables keyed by the button. Write no field on Blizzard's frames.
 - Before marking a new surface, read its window's `frameStrata` and `toplevel` in Blizzard's XML.
 - Give a mark no mouse script, so smart navigation never treats it as a button (`Blizzard_GamepadSmartNavigation/Utility.lua`, `SmartNavigation_CanFocusFrame`).
@@ -72,13 +75,13 @@ Item icons only. Each surface is one hook and one item source on the same mark (
 | 1 | Bags | | done |
 | 2 | Bank | | done |
 | 3 | Loot window | mobs, containers, chests and other objects | done |
-| 4 | Merchant and buyback | town vendors | done, a second page waits for a look in game |
+| 4 | Merchant and buyback | town vendors | done |
 | 5 | Group loot rolls | mouse and keyboard frames, and the gamepad roll list | done on the gamepad list, the mouse and keyboard frames wait for a look in game |
-| 6 | Quest rewards | quest giver and quest log | done in the quest log, the quest giver waits for a look in game |
+| 6 | Quest rewards | quest giver and quest log | done |
 | 7 | Mail | inbox items, an open letter's items and the send tab's items | done |
 | 8 | Trade | both sides | waits for a group to test |
 | 9 | Auction house | browse results, own auctions and bids, and the buy and sell item | done |
-| 10 | Crafting | the selected recipe's product icon and each recipe row in the professions window | done, the mark left of the name waits for a look in game |
+| 10 | Crafting | the selected recipe's product icon and each recipe row in the professions window | done, the mark left of the skill arrow waits for a look in game |
 | 11 | Crafting orders | the customer orders window | later, careful |
 | 12 | Guild bank | | if Forever has one in use |
 
@@ -103,7 +106,7 @@ Item icons only. Each surface is one hook and one item source on the same mark (
 - An auction house row's 14 px icon gets the same mark at 9 px on its top-right corner, overhang 1. Chosen on the Mac over a mark at the row's end (2026-12-18, build 1275c05, captures WoWScrnShot_121826_144210 and 144220).
 - A recipe item (plans, patterns) gets no mark. Its product is marked in the professions window, as a player may not have the profession.
 - A recipe row has no item icon, so its mark sits left of the skill arrow, and a marked row's arrow and name move 17 px right (`Blizzard_ProfessionsRecipeList.xml`, `SkillUps` and `Label`).
-- Known gap: Blizzard writes a number left of the arrow on a recipe that gives more than one skill point (`ProfessionsRecipeListRecipeMixin:Init`). It would touch the mark. No such recipe has been seen.
+- Known gap: Blizzard writes a number left of the arrow on a recipe that gives more than one skill point (`ProfessionsRecipeListRecipeMixin:Init`). It would touch the mark. No recipe in the client's table gives more than one (`SkillLineAbility`, 1.60.1.71619).
 - Recipe Vacuum's rows use the same row template and get the same mark. It triggers `RecipeVacuum.RowShown` on `EventRegistry` with the row and the item ID, and its row's `LeaveRoom(px)` moves the arrow and the name. Neither addon needs the other.
 - A marked row's name is cut so its craft count ends inside the row. Blizzard's own width leaves the count no room, because `hasCount` is not set in `ProfessionsRecipeListRecipeMixin:Init`. Seen on the Deck, 2026-12-23, build adbade3: a mark at the right edge covered the count of Double-stitched Woolen Shoulders.
 - Row marks read only the rows the scroll box has on screen, on Blizzard's own redraws, never a whole list and never every frame. Measure a long list's first open on the Deck before calling it done.

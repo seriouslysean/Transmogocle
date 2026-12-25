@@ -1,17 +1,22 @@
 local _, ns = ...
 
 -- A working build's probes. The TOC's debug block keeps this file out of every player's build.
--- question recipe name: does a cut name's craft count end inside the row?
+-- question late look: does an item with a look ever read as loading first, so that its mark is missing until a redraw?
 
-local seen = {}
+-- Item link or ID to when it first read as loading.
+local waiting = {}
 
--- Once for each cut name and count in Blizzard's list.
-function ns.ProbeRecipeName(row)
-	local name, count = row.Label:GetText(), row.Count:IsShown() and row.Count:GetText() or "none"
-	if not row.Label:IsTruncated() or seen[name .. count] then return end
-	local text = (row.Count:IsShown() and row.Count or row.Label):GetRight()
-	local edge = row.LockedIcon:IsShown() and row.LockedIcon:GetLeft() or row:GetRight()
-	if not text or not edge then return end
-	seen[name .. count] = true
-	ns.module.log.working("recipe name", "name", name, "count", count, "gap", edge - text)
+-- answer is "loading", "look" or "none". Writes one line when an item starts to wait and one when it is answered.
+function ns.ProbeLook(item, answer)
+	local since = waiting[item]
+	if answer == "loading" then
+		if since then return end
+		waiting[item] = GetTime()
+	elseif since then
+		waiting[item] = nil
+	else
+		return
+	end
+	ns.module.log.working("late look", "item", tostring(item):match("item:(%d+)") or item, "answer", answer,
+		"after_s", since and GetTime() - since or 0)
 end

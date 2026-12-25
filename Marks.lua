@@ -415,7 +415,6 @@ local function MoveName(row, room)
 	end
 	label:SetWidth(row:GetWidth())
 	label:SetWidth(math.min(row:GetWidth() - taken, label:GetStringWidth()))
-	if room > 0 and ns.ProbeRecipeName then ns.ProbeRecipeName(row) end
 end
 
 -- move takes the row and the room its name leaves, 0 for none.
@@ -550,7 +549,6 @@ local function CollectionChanged()
 	ns.ForgetStates()
 	Refresh()
 end
-
 
 function ns.InitMarks()
 	-- Each frame copies its mixin's methods when it is made, so the hook goes on every frame (docs/game.md, "Bags").

@@ -108,11 +108,12 @@ if ns.module.log.BETA then
 			local STATE = ns.STATE
 			local learnable, other, have = of[STATE.LEARNABLE] or 0, of[STATE.OTHER_ITEM] or 0, of[STATE.HAVE] or 0
 			local off, none, loading = of.off or 0, of.none or 0, of.loading or 0
+			local setting = ns.options.marks or ns.MARKS_DEFAULT
 			-- Blizzard redraws a window again and again, so counts that match its last line are not written.
-			local counts = table.concat({ total, learnable, other, have, off, none, loading }, " ")
+			local counts = table.concat({ setting, total, learnable, other, have, off, none, loading }, " ")
 			if lastCounts[window] ~= counts then
 				lastCounts[window] = counts
-				ns.module.log.beta("marks drawn", "window", window, "total", total, "uncollected", learnable, "shared", other,
+				ns.module.log.beta("marks drawn", "window", window, "setting", setting, "total", total, "uncollected", learnable, "shared", other,
 					"collected", have, "setting_hides", off, "no_mark", none, "loading", loading)
 			end
 		end
@@ -164,6 +165,7 @@ local function MarkButton(window, itemButton, item, corner, small, rowLeft)
 		mark.on = true
 		mark:Show()
 	end
+	if ns.ProbeMark then ns.ProbeMark(window, itemButton) end
 end
 
 local function MarkFrame(frame)
@@ -227,7 +229,7 @@ local function MarkQuestRewards()
 			end
 		end
 		-- A reward button is its icon and its name plate side by side (Mainline/QuestInfo.xml, LargeItemButtonTemplate).
-		MarkButton("quest", itemButton, link, itemButton.Icon)
+		MarkButton(QuestInfoFrame.questLog and "quest_log" or "quest", itemButton, link, itemButton.Icon)
 	end
 end
 MarkQuestRewards = ns.toolkit:Timed(ns.module, "quest marks", MarkQuestRewards)

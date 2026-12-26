@@ -388,47 +388,10 @@ end
 local recipeItems = {}
 local recipeScrollBox
 
--- A recipe row's mark sits left of the skill arrow. A marked row's arrow and name move right to make room.
-local ROW_MARK_LEFT = 3
-local MARK_ROOM = 17
--- Where Blizzard puts the arrow's slot, which its name is anchored to (Blizzard_ProfessionsRecipeList.xml, SkillUps).
-local ARROW_LEFT = -9
--- What Blizzard's own width leaves free past the name (Blizzard_ProfessionsRecipeList.lua, ProfessionsRecipeListRecipeMixin:Init).
-local ROW_PADDING = 10
-
--- Rows whose arrow and name are moved, each with the function that moves it.
-local movedNames = setmetatable({}, { __mode = "k" })
-
--- Moves the arrow and the name in Blizzard's list and fits the name before the row's end. Blizzard's width is meant to
--- leave room for the craft count and leaves none, as hasCount is not set where it is read (same Init). Blizzard's tooltip
--- shows a cut name in full.
-local function MoveName(row, room)
-	local label, count, lock = row.Label, row.Count, row.LockedIcon
-	-- Blizzard lifts an Optimal arrow one pixel, so its height is kept.
-	local _, _, _, _, lift = row.SkillUps:GetPoint(1)
-	row.SkillUps:SetPoint("LEFT", row, "LEFT", ARROW_LEFT + room, lift)
-	local taken = row.SkillUps:GetWidth() + (lock:IsShown() and lock:GetWidth() or 0)
-	if room == 0 then
-		taken = taken + ROW_PADDING
-	else
-		taken = taken + room + (count:IsShown() and count:GetStringWidth() or 0)
-	end
-	label:SetWidth(row:GetWidth())
-	label:SetWidth(math.min(row:GetWidth() - taken, label:GetStringWidth()))
-end
-
--- move takes the row and the room its name leaves, 0 for none.
-local function MarkRow(window, row, item, move)
-	MarkButton(window, row, item, nil, false, ROW_MARK_LEFT)
-	local mark = marks[row]
-	if mark and mark.on then
-		movedNames[row] = move
-		move(row, MARK_ROOM)
-	elseif movedNames[row] then
-		movedNames[row] = nil
-		move(row, 0)
-	end
-end
+-- A recipe row's mark sits in the gap left of the skill arrow, so the arrow and the name stay where Blizzard puts them.
+-- The list clips its rows 10 px left of a row's edge (Blizzard_ProfessionsRecipeList.lua, indent). The art starts over 1 px
+-- into its 14 px, so at -11 the list cuts none of it, and 3 px are left before the arrow (docs/design.md).
+local ROW_MARK_LEFT = -11
 
 local function MarkRecipeRow(row, node)
 	if Off() then return end
@@ -441,7 +404,7 @@ local function MarkRecipeRow(row, node)
 		item = _G.C_TradeSkillUI.GetRecipeOutputItemData(recipeID).itemID
 		recipeItems[recipeID] = item
 	end
-	MarkRow("recipe_list", row, item, MoveName)
+	MarkButton("recipe_list", row, item, nil, false, ROW_MARK_LEFT)
 end
 MarkRecipeRow = ns.toolkit:Timed(ns.module, "recipe row marks", MarkRecipeRow)
 
@@ -452,23 +415,16 @@ local function MarkRecipeRows()
 end
 MarkRecipeRows = ns.toolkit:Timed(ns.module, "recipe list marks", MarkRecipeRows)
 
--- Each row draws its new count on this event, so the names are fitted a frame later.
-local RefitRecipeNames = ns.toolkit:Coalesce(ns.module, MarkRecipeRows, nil, "recipe counts")
-
--- Recipe Vacuum's list, when it is installed. It tells of each row it draws and the item the recipe makes, and its row's
--- LeaveRoom moves the arrow and the name. Neither addon needs the other: with no listener or no sender, nothing happens.
+-- Recipe Vacuum's list, when it is installed. It tells of each row it draws and the item the recipe makes. Neither addon
+-- needs the other: with no listener or no sender, nothing happens.
 local PANEL_ROW_EVENT = "RecipeVacuum.RowShown"
 local panelItems = setmetatable({}, { __mode = "k" })
-
-local function MovePanelName(row, room)
-	row:LeaveRoom(room)
-end
 
 local function MarkPanelRow(_, row, itemID)
 	-- Kept while the module is off too, for the redraw when it is turned on.
 	panelItems[row] = itemID or false
 	if Off() then return end
-	MarkRow("recipe_vacuum", row, itemID, MovePanelName)
+	MarkButton("recipe_vacuum", row, itemID, nil, false, ROW_MARK_LEFT)
 end
 MarkPanelRow = ns.toolkit:Timed(ns.module, "panel row marks", MarkPanelRow)
 
@@ -483,9 +439,6 @@ local function InitProfessions()
 		end, ns)
 		-- The page can fill the list before showing it (Blizzard_ProfessionsCrafting.lua).
 		recipeScrollBox:HookScript("OnShow", MarkRecipeRows)
-		EventRegistry:RegisterCallback("ProfessionsRecipeListMixin.Event.RefreshCraftableCount", function()
-			RefitRecipeNames()
-		end, ns)
 		MarkRecipeRows()
 	end)
 end
@@ -497,10 +450,6 @@ local function RefreshAll()
 		for itemButton in pairs(marks) do
 			Hide(itemButton)
 		end
-		for row, move in pairs(movedNames) do
-			move(row, 0)
-		end
-		wipe(movedNames)
 		return
 	end
 	for _, frame in ipairs(bagFrames) do
@@ -536,7 +485,7 @@ local function RefreshAll()
 	-- A row its list has put away is hidden, and is announced again before it is shown.
 	for row, item in pairs(panelItems) do
 		if row:IsShown() then
-			MarkRow("recipe_vacuum", row, item, MovePanelName)
+			MarkButton("recipe_vacuum", row, item, nil, false, ROW_MARK_LEFT)
 		end
 	end
 end

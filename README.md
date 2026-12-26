@@ -6,7 +6,7 @@
 
 Can't remember which looks you've already collected? Transmogocle spots the ones you're missing at a glance.
 
-![Marks in bags, at a vendor, the auction house and the professions window](docs/media/main.png)
+![Marks in bags, at a vendor, the auction house, the professions window and Recipe Vacuum](docs/media/main.png)
 
 <details>
 <summary>More images</summary>
@@ -14,7 +14,7 @@ Can't remember which looks you've already collected? Transmogocle spots the ones
 ![Marks in your bags](docs/media/1-bags.png)
 ![Marks at a vendor](docs/media/2-vendor.png)
 ![Marks in the auction house](docs/media/3-auction-house.png)
-![Marks in the professions window](docs/media/4-crafting.png)
+![Marks in the professions window and Recipe Vacuum](docs/media/4-crafting.png)
 ![A mark in the loot window](docs/media/5-loot.png)
 
 </details>
@@ -27,6 +27,7 @@ Can't remember which looks you've already collected? Transmogocle spots the ones
 
 - Marks items with an appearance you haven't collected
 - Works in your bags, bank and mail, on loot and quest rewards, and at vendors, the auction house and the professions window
+- Marks recipes in Recipe Vacuum's list too, if you have that addon
 - Can mark Shared Appearances too
 - Works with a controller
 

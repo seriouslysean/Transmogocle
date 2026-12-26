@@ -130,8 +130,8 @@ end
 
 -- window names the window in the log. item is a link or an item ID, which read the same look. corner is the region the
 -- mark sits on, when not the button.
--- small marks a list row's 14 px icon, and rowPoint places a mark in a row (docs/design.md, "Hooks found so far").
-local function MarkButton(window, itemButton, item, corner, small, rowPoint)
+-- small marks a list row's 14 px icon, and rowLeft places a mark in a row, that far from its left.
+local function MarkButton(window, itemButton, item, corner, small, rowLeft)
 	local state = ns.StateFor(item)
 	if state == nil then
 		waitingForData = true
@@ -154,14 +154,11 @@ local function MarkButton(window, itemButton, item, corner, small, rowPoint)
 		local size, overhang = small and SMALL_MARK_SIZE or MARK_SIZE, small and SMALL_OVERHANG or OVERHANG
 		local height = size * (ASPECT[state] or 1)
 		mark.Icon:SetSize(size, height)
-		if not rowPoint then
+		if rowLeft then
+			mark.Icon:SetPoint("LEFT", itemButton, "LEFT", rowLeft, 0)
+		else
 			mark.Icon:SetPoint("TOPRIGHT", corner or itemButton, "TOPRIGHT", overhang, overhang - (size - height) / 2)
 		end
-	end
-	-- A pooled row can gain or lose its lock without changing the mark (Blizzard_ProfessionsRecipeList.lua).
-	if rowPoint and mark.corner ~= corner then
-		mark.corner = corner
-		mark.Icon:SetPoint("RIGHT", corner, rowPoint)
 	end
 	if not mark.on then
 		mark.on = true
@@ -391,6 +388,11 @@ end
 local recipeItems = {}
 local recipeScrollBox
 
+-- A recipe row's mark sits in the gap left of the skill arrow, so the arrow and the name stay where Blizzard puts them.
+-- The list clips its rows 10 px left of a row's edge (Blizzard_ProfessionsRecipeList.lua, indent). The icon's art starts
+-- over 1 px into its 14 px, so at -11 the list cuts under 1 px of the black outline and none of the icon (docs/design.md).
+local ROW_MARK_LEFT = -11
+
 local function MarkRecipeRow(row, node)
 	if Off() then return end
 	local recipeInfo = node:GetData().recipeInfo
@@ -402,8 +404,7 @@ local function MarkRecipeRow(row, node)
 		item = _G.C_TradeSkillUI.GetRecipeOutputItemData(recipeID).itemID
 		recipeItems[recipeID] = item
 	end
-	local locked = row.LockedIcon:IsShown()
-	MarkButton("recipe_list", row, item, locked and row.LockedIcon or row, false, locked and "LEFT" or "RIGHT")
+	MarkButton("recipe_list", row, item, nil, false, ROW_MARK_LEFT)
 end
 MarkRecipeRow = ns.toolkit:Timed(ns.module, "recipe row marks", MarkRecipeRow)
 
@@ -413,6 +414,19 @@ local function MarkRecipeRows()
 	end
 end
 MarkRecipeRows = ns.toolkit:Timed(ns.module, "recipe list marks", MarkRecipeRows)
+
+-- Recipe Vacuum's list, when it is installed. It tells of each row it draws and the item the recipe makes. Neither addon
+-- needs the other: with no listener or no sender, nothing happens.
+local PANEL_ROW_EVENT = "RecipeVacuum.RowShown"
+local panelItems = setmetatable({}, { __mode = "k" })
+
+local function MarkPanelRow(_, row, itemID)
+	-- Kept while the module is off too, for the redraw when it is turned on.
+	panelItems[row] = itemID or false
+	if Off() then return end
+	MarkButton("recipe_vacuum", row, itemID, nil, false, ROW_MARK_LEFT)
+end
+MarkPanelRow = ns.toolkit:Timed(ns.module, "panel row marks", MarkPanelRow)
 
 local function InitProfessions()
 	local Professions = _G.Professions
@@ -468,6 +482,12 @@ local function RefreshAll()
 		MarkButton("recipe", outputIcon, item)
 	end
 	MarkRecipeRows()
+	-- A row its list has put away is hidden, and is announced again before it is shown.
+	for row, item in pairs(panelItems) do
+		if row:IsShown() then
+			MarkButton("recipe_vacuum", row, item, nil, false, ROW_MARK_LEFT)
+		end
+	end
 end
 ns.RefreshMarks = RefreshAll
 
@@ -478,7 +498,6 @@ local function CollectionChanged()
 	ns.ForgetStates()
 	Refresh()
 end
-
 
 function ns.InitMarks()
 	-- Each frame copies its mixin's methods when it is made, so the hook goes on every frame (docs/game.md, "Bags").
@@ -513,6 +532,7 @@ function ns.InitMarks()
 	hooksecurefunc("SendMailFrame_Update", MarkSendTab)
 	EventUtil.ContinueOnAddOnLoaded("Blizzard_AuctionHouseUI", InitAuctionHouse)
 	EventUtil.ContinueOnAddOnLoaded("Blizzard_ProfessionsTemplates", InitProfessions)
+	EventRegistry:RegisterCallback(PANEL_ROW_EVENT, MarkPanelRow, ns)
 	ns.toolkit:EventFrame(ns.module, {
 		TRANSMOG_COLLECTION_SOURCE_ADDED = CollectionChanged,
 		TRANSMOG_COLLECTION_SOURCE_REMOVED = CollectionChanged,

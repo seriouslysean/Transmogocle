@@ -1,34 +1,22 @@
 local _, ns = ...
 
 -- A working build's probes. The TOC's debug block keeps this file out of every player's build.
--- question shared look: does asking each item of a look disagree with the game only for looks the class can't wear?
--- question not collectable: does the game's account answer say no only for an item nobody can collect, such as Arclight Spanner, and which source type does it give one?
+-- question late look: does an item with a look ever read as loading first, so that its mark is missing until a redraw?
 
--- One line for each answer and source type, since a class can't wear many looks.
-local seen = {}
+-- Item link or ID to when it first read as loading.
+local waiting = {}
 
-local function First(key)
-	local first = not seen[key]
-	seen[key] = true
-	return first
-end
-
--- Called for a source the player does not have, with whether another item of its look is had.
-function ns.ProbeLook(source, had)
-	local info = C_TransmogCollection.GetAppearanceInfoBySource(source)
-	local gameSays = info and info.appearanceIsCollected or false
-	if had ~= gameSays and First("had " .. tostring(had)) then
-		ns.module.log.working("shared look", "source", source, "had", had, "game", gameSays)
+-- answer is "loading", "look" or "none". Writes one line when an item starts to wait and one when it is answered.
+function ns.ProbeLook(item, answer)
+	local since = waiting[item]
+	if answer == "loading" then
+		if since then return end
+		waiting[item] = GetTime()
+	elseif since then
+		waiting[item] = nil
+	else
+		return
 	end
-	local hasData, canCollect = C_TransmogCollection.PlayerCanCollectSource(source)
-	if not had and hasData and not canCollect then
-		local sourceInfo = C_TransmogCollection.GetSourceInfo(source)
-		local sourceType = tostring(sourceInfo and sourceInfo.sourceType)
-		-- Blizzard's own test for an item transmog can't use, apart from one this class can't use
-		-- (Mainline/DressUpFrames.lua, DressUpCustomSetDetailsSlotMixin:OnEnter).
-		local _, account = C_TransmogCollection.AccountCanCollectSource(source)
-		if First("type " .. sourceType .. " " .. tostring(account)) then
-			ns.module.log.working("not collectable", "source", source, "type", sourceType, "account", account)
-		end
-	end
+	ns.module.log.working("late look", "item", tostring(item):match("item:(%d+)") or item, "answer", answer,
+		"after_s", since and GetTime() - since or 0)
 end

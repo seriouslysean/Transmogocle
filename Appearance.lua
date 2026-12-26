@@ -25,14 +25,17 @@ local function SourceID(item)
 	end
 	local look, modified = C_TransmogCollection.GetItemInfo(item)
 	if modified then
+		if ns.ProbeLook then ns.ProbeLook(item, "look") end
 		sourceOf[item] = modified
 		lookOf[modified] = look
 		return modified
 	end
 	if C_Item.IsItemDataCachedByID(item) then
+		if ns.ProbeLook then ns.ProbeLook(item, "none") end
 		noLook[item] = true
 		return false
 	end
+	if ns.ProbeLook then ns.ProbeLook(item, "loading") end
 	return nil
 end
 
@@ -58,12 +61,11 @@ local function ReadState(source)
 		return ns.STATE.HAVE
 	end
 	local had = LookHad(lookOf[source])
-	if ns.ProbeLook then ns.ProbeLook(source, had) end
 	if had then
 		return ns.STATE.OTHER_ITEM
 	end
-	-- Any character learns any look on Forever, by selling what it can't wear, so its canCollect, which answers for
-	-- equipping, does not decide; only hasItemData counts (docs/design.md, "States").
+	-- Any character learns any look on Forever, even by selling what it can't wear, so its canCollect,
+	-- which answers for equipping, does not decide; only hasItemData counts (docs/design.md, "States").
 	local hasData = C_TransmogCollection.PlayerCanCollectSource(source)
 	return hasData and ns.STATE.LEARNABLE or nil
 end

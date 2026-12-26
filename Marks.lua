@@ -389,8 +389,8 @@ local recipeItems = {}
 local recipeScrollBox
 
 -- A recipe row's mark sits in the gap left of the skill arrow, so the arrow and the name stay where Blizzard puts them.
--- The list clips its rows 10 px left of a row's edge (Blizzard_ProfessionsRecipeList.lua, indent). The art starts over 1 px
--- into its 14 px, so at -11 the list cuts none of it, and 3 px are left before the arrow (docs/design.md).
+-- The list clips its rows 10 px left of a row's edge (Blizzard_ProfessionsRecipeList.lua, indent). The icon's art starts
+-- over 1 px into its 14 px, so at -11 the list cuts under 1 px of the black outline and none of the icon (docs/design.md).
 local ROW_MARK_LEFT = -11
 
 local function MarkRecipeRow(row, node)

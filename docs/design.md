@@ -107,7 +107,8 @@ Item icons only. Each surface is one hook and one item source on the same mark (
 - A recipe item (plans, patterns) gets no mark. Its product is marked in the professions window, as a player may not have the profession.
 - A recipe row has no item icon, so its mark sits in the gap left of the skill arrow. The arrow and the name stay where Blizzard puts them, in line with the rows above and below.
   - The gap is 15 px, from the list's edge 10 px left of the row to the arrow 5 px into it (`Blizzard_ProfessionsRecipeList.lua`, `indent`; `Blizzard_ProfessionsRecipeList.xml`, `SkillUps`; arrow art, client data 1.60.1.71619).
-  - The 14 px mark starts 11 px left of the row. Its art is 1.2 to 12.8 px into that, so the list cuts none of it and 3 px are left before the arrow.
+  - The 14 px mark starts 11 px left of the row. The icon's art is 1.2 to 12.8 px into that and the outline adds 1 px on each side. The list cuts none of the icon and 0.8 px of the outline's left edge, and 2 px are left between the outline and the arrow.
+  - On a known row in Recipe Vacuum's list, the check's art starts 2.8 px into the row, where the outline ends.
   - Turned down on the Deck, 2026-12-25, build f26b68f: a mark in the arrow's place, with a marked row's arrow and name moved 17 px right. Marked rows stood out of line.
   - Known gap: the gamepad cursor points at the selected row from the same place and covers its mark. The recipe's own icon beside the list shows the same mark.
 - Known gap: Blizzard writes a number left of the arrow on a recipe that gives more than one skill point (`ProfessionsRecipeListRecipeMixin:Init`). It would cover the mark. No recipe in the client's table gives more than one (`SkillLineAbility`, 1.60.1.71619).

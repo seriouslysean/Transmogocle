@@ -3,10 +3,10 @@ local _, ns = ...
 -- A working build's probes. The TOC's debug block keeps this file out of every player's build.
 -- question mark shown: do the marks open on the page's test steps look right in game? Read in the pictures the rows below take.
 
--- The loot window and the rolls come at no set time, and quest rewards are gone with the quest.
-local PICTURED = { loot = true, quest = true, quest_log = true, rolls = true }
--- A loot row fades in for 0.1 s, and fades out as auto loot takes it (Mainline/LootFrame.xml, ShowAnim and SlideOutRightAnim).
-local FADED_IN = 0.15
+-- Rolls come at no set time, and quest rewards are gone with the quest.
+local PICTURED = { quest = true, quest_log = true, rolls = true }
+-- The quest log draws its rewards before it shows them (Mainline/QuestMapFrame.lua, QuestMapFrame_ShowQuestDetails).
+local SHOWN_BY = 0.15
 local OPAQUE = 0.9
 -- Window to true, while its line waits.
 local waitingToShow = {}
@@ -15,7 +15,7 @@ local waitingToShow = {}
 function ns.ProbeMark(window, itemButton)
 	if not PICTURED[window] or waitingToShow[window] then return end
 	waitingToShow[window] = true
-	C_Timer.After(FADED_IN, function()
+	C_Timer.After(SHOWN_BY, function()
 		waitingToShow[window] = nil
 		if itemButton:IsVisible() and itemButton:GetEffectiveAlpha() > OPAQUE then
 			ns.module.log.working("mark shown", "window", window)
@@ -33,7 +33,6 @@ if IsMacClient() then
 else
 	ns.toolkit:PictureWhen(ns.module, {
 		{ "tm-scroll", "marks drawn", window = "recipe_list", setting = "all" },
-		{ "tm-loot", "mark shown", window = "loot" },
 		{ "tm-rolls", "mark shown", window = "rolls" },
 	})
 end

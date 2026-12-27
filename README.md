@@ -52,4 +52,4 @@ Open an issue on [GitHub](https://github.com/seriouslysean/Transmogocle/issues) 
 
 `_forever_\WTF\Account\<account>\SavedVariables\Transmogocle.lua`
 
-Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit).
+Transmogocle is a World of Warcraft Forever addon for spotting the transmog appearances you haven't collected, part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit).

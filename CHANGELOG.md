@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.1.0-beta.3 (2026-12-27)
+
+### Added
+
+- Keep one character's options its own, with Character Specific Settings in Options
+- Mark recipes in Recipe Vacuum's list too, if you have that addon
+
+### Changed
+
+- Move a recipe's mark in the professions window from the end of its row to the front, left of the skill arrow
+
+### Fixed
+
+- Items your class can't wear no longer show as uncollected when you've collected their appearance from another item
+- A recipe's mark no longer covers the number you can craft
+
 ## v0.1.0-beta.2 (2026-12-20)
 
 ### Added

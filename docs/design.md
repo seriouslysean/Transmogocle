@@ -27,7 +27,7 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 - Never use `GetAppearanceInfoBySource` for step 3. Its `appearanceIsCollected` answers for what this class can wear. In 424 logged reads on the Deck, all 148 of a collected item the class can't wear gave false, and all 201 of a wearable one gave true.
 - Blizzard walks the same list when an item can't be collected (`Blizzard_FrameXMLUtil/CollectionsUtil.lua`, `GetPreferredSourceID`).
 - Half of all looks have one item and 97% have five or fewer. The longest list has 67 (client data 1.60.1.71619).
-- Known gap: nothing asks the game to load an item it hasn't loaded, so such an item has no mark until its window is drawn again. On the Deck, 2026-12-24, build 45d6d2a, 12 cooking rows read as loading and no item data event came. Food has no look, so no mark was missing. A working build's `late look` line shows whether an item with a look ever waits.
+- Nothing asks the game to load an item it hasn't loaded. No mark was seen missing for it. On the Deck, 2026-12-25 to 2026-12-26, 178 items read as loading. 161 of them have no look in the game's tables for build 71619. The other 17 (15 trophy fish, a fishing pole and an arrow) answered none once loaded.
 - Without `hasItemData`, ask again on `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE`, as Blizzard does (same file; `TransmogDocumentation.lua`).
 - Any character learns any look on Forever: selling an item it can't wear teaches the look. `canCollect` answers only for equipping, so it decides nothing. Measured on the Deck, 2026-12-17, build 1699a76: a druid sold Training Sword of the Eagle (item 8178, `canCollect` false, `isAnySourceValidForPlayer` false) and the game added it to the collection; 26 other items that character can't use read as collected.
 - Disenchanting teaches a look too. Seen on the Deck, 2026-12-20: a priest cast it five times in two minutes and the game reported four looks added, with no vendor open. The log doesn't name the items, so it doesn't show that the priest couldn't wear them.
@@ -81,7 +81,7 @@ Item icons only. Each surface is one hook and one item source on the same mark (
 | 7 | Mail | inbox items, an open letter's items and the send tab's items | done |
 | 8 | Trade | both sides | waits for a group to test |
 | 9 | Auction house | browse results, own auctions and bids, and the buy and sell item | done |
-| 10 | Crafting | the selected recipe's product icon and each recipe row in the professions window | done, the mark left of the skill arrow waits for a look in game |
+| 10 | Crafting | the selected recipe's product icon and each recipe row in the professions window | done |
 | 11 | Crafting orders | the customer orders window | later, careful |
 | 12 | Guild bank | | if Forever has one in use |
 
@@ -125,7 +125,7 @@ Item icons only. Each surface is one hook and one item source on the same mark (
 - Cache each item's appearance IDs for the session, so a bag update asks `GetItemInfo` once per item. They never change, so no event clears them. Clear a "no appearance" answer with the states, as the game may give nothing for an item it has not loaded fully.
 - Cache a recipe's product by recipe ID. It never changes, and a new rank is another recipe.
 - Cache step 3's answer by `itemAppearanceID`, so items that share a look ask once.
-- A beta's log gets a `marks drawn` line for each window when its counts differ from its last line: the items drawn, the marks by state, and the items left without one because the setting hides it, the item has no look or its data is still loading. One line covers three seconds of draws.
+- A beta's log gets a `marks drawn` line for each window when its counts or Mark Appearances differ from its last line: the setting, the items drawn, the marks by state, and the items left without one because the setting hides it, the item has no look or its data is still loading. One line covers three seconds of draws.
 - A bag's first open after login is a one-off within one display frame (16 ms, the toolkit's rules, "Performance"). The combined backpack, 78 buttons, 13 state reads and 14 marks made: 4.3 to 5.2 ms. Later opens average 1.3 ms. Deck, 2026-12-20, builds 872cbe6 and ba17846.
 - Cache each state by `itemModifiedAppearanceID`. Whether a look is had from another item depends on the whole appearance, so `TRANSMOG_COLLECTION_SOURCE_ADDED` and `TRANSMOG_COLLECTION_SOURCE_REMOVED` wipe every state, step 3 answer and "no appearance" answer, and redraw the shown marks (`TransmogDocumentation.lua`).
 - `TRANSMOG_COLLECTION_ITEM_UPDATE` and `TRANSMOG_SOURCE_COLLECTABILITY_UPDATE` wipe the same caches.

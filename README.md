@@ -4,7 +4,7 @@
 [![Version](https://img.shields.io/github/v/tag/seriouslysean/Transmogocle?label=version&sort=semver)](https://github.com/seriouslysean/Transmogocle/releases)
 [![GitHub stars](https://img.shields.io/github/stars/seriouslysean/Transmogocle?style=social)](https://github.com/seriouslysean/Transmogocle)
 
-Can't remember which looks you've already collected? Transmogocle spots the ones you're missing at a glance.
+Can't remember which transmog appearances you've already collected? Transmogocle spots the ones you're missing at a glance.
 
 ![Marks in bags, at a vendor, the auction house, the professions window and Recipe Vacuum](docs/media/main.png)
 
@@ -33,6 +33,8 @@ Can't remember which looks you've already collected? Transmogocle spots the ones
 
 ## Settings
 
+You'll find these under AddOns, in Jig Boltgrip's Toolkit.
+
 - **Character Specific Settings** lets one character keep its own settings
 - **Enable Transmogocle** turns the marks on or off
 - **Mark Appearances** chooses which appearances get a mark on items
@@ -50,4 +52,4 @@ Open an issue on [GitHub](https://github.com/seriouslysean/Transmogocle/issues) 
 
 `_forever_\WTF\Account\<account>\SavedVariables\Transmogocle.lua`
 
-Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit).
+Transmogocle is a World of Warcraft Forever addon for spotting the transmog appearances you haven't collected, part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit).

@@ -4,7 +4,7 @@
 [![Version](https://img.shields.io/github/v/tag/seriouslysean/Transmogocle?label=version&sort=semver)](https://github.com/seriouslysean/Transmogocle/releases)
 [![GitHub stars](https://img.shields.io/github/stars/seriouslysean/Transmogocle?style=social)](https://github.com/seriouslysean/Transmogocle)
 
-Can't remember which looks you've already collected? Transmogocle spots the ones you're missing at a glance.
+Can't remember which transmog appearances you've already collected? Transmogocle spots the ones you're missing at a glance.
 
 ![Marks in bags, at a vendor, the auction house, the professions window and Recipe Vacuum](docs/media/main.png)
 
@@ -32,6 +32,8 @@ Can't remember which looks you've already collected? Transmogocle spots the ones
 - Works with a controller
 
 ## Settings
+
+You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 
 - **Character Specific Settings** lets one character keep its own settings
 - **Enable Transmogocle** turns the marks on or off

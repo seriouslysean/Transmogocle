@@ -33,6 +33,5 @@ if IsMacClient() then
 else
 	ns.toolkit:PictureWhen(ns.module, {
 		{ "tm-scroll", "marks drawn", window = "recipe_list", setting = "all" },
-		{ "tm-rolls", "mark shown", window = "rolls" },
 	})
 end

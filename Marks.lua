@@ -131,7 +131,7 @@ local function MarkButton(window, itemButton, item, corner, small, rowLeft)
 		mark.on = true
 		mark:SetShown(true)
 	end
-	if ns.ProbeMark then ns.ProbeMark(window, itemButton) end
+	if ns.ProbeMark then ns.ProbeMark(window, itemButton, mark.Icon) end
 end
 
 local function MarkFrame(frame)

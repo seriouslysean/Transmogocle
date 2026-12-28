@@ -20,4 +20,4 @@
 ## Development commands
 
 - `/transmogocle help` lists them. A tagged build has none.
-- `/boltgrip log` shows each addon's lines from this session, `log all` adds the saved sessions, and `log clear` empties both but for this session's first line. The log is written at `/reload` or logout.
+- `/boltgrip log` shows each addon's lines from this session, and `log all` adds the saved sessions. `log clear` removes the saved sessions and keeps this session's first line. A working build then writes its `builds` line again. The log is written at `/reload` or logout.

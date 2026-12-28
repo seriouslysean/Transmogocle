@@ -51,7 +51,7 @@ Each item gets one state from the game (`Blizzard_APIDocumentationGenerated/Tran
 
 ## Frames
 
-Draw the mark as five textures the item button itself draws, Blizzard's form for an item overlay (`Blizzard_ItemButton`, `IconOverlay`).
+Draw the mark with the toolkit's `NewMark`: five textures the item button itself draws, Blizzard's form for an item overlay (`Blizzard_ItemButton`, `IconOverlay`).
 
 - Marks on the button hide, clip, fade and layer with it, so a surface needs no hide hook and no sweep.
 - Smart navigation hooks `CreateFrame` only (`Blizzard_GamepadSmartNavigation/SmartNavigation.lua`), not `CreateTexture`.
@@ -138,4 +138,4 @@ Item icons only. Each surface is one hook and one item source on the same mark (
 
 ## Departs from Blizzard
 
-- The mark's 1-unit black outline, from four shifted copies, and its 14 px size are Transmogocle's own ("Marks").
+- The mark's 1-unit black outline, from four shifted copies, is the toolkit's (`NewMark`), and its 14 px size is Transmogocle's own ("Marks").

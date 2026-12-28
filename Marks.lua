@@ -22,8 +22,6 @@ local SMALL_MARK_SIZE = 9
 local SMALL_OVERHANG = 1
 -- Hangs over the button's corner, as Blizzard's check on an item icon does.
 local OVERHANG = 2
--- Four black copies one unit off each diagonal make the outline.
-local OUTLINE = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }
 -- Per Blizzard item button, kept here and never as a field on their frame.
 local marks = setmetatable({}, { __mode = "k" })
 
@@ -45,27 +43,7 @@ local function Hide(itemButton)
 	local mark = marks[itemButton]
 	if mark and mark.on then
 		mark.on = false
-		mark:Hide()
-	end
-end
-
--- Textures the item button draws itself, Blizzard's form for an item overlay
--- (Blizzard_ItemButton, IconOverlay). They hide, clip, fade and layer with it. Smart navigation hooks CreateFrame only
--- (SmartNavigation.lua).
-local MarkMixin = {}
-MarkMixin.__index = MarkMixin
-
-function MarkMixin:Show()
-	self.Icon:Show()
-	for _, shadow in ipairs(self.Outline) do
-		shadow:Show()
-	end
-end
-
-function MarkMixin:Hide()
-	self.Icon:Hide()
-	for _, shadow in ipairs(self.Outline) do
-		shadow:Hide()
+		mark:SetShown(false)
 	end
 end
 
@@ -73,16 +51,7 @@ end
 local function MarkOf(itemButton)
 	local mark = marks[itemButton]
 	if not mark then
-		mark = setmetatable({ Outline = {} }, MarkMixin)
-		mark.Icon = itemButton:CreateTexture(nil, "OVERLAY", nil, 7)
-		-- Tied to two corners, so each copy takes the icon's size.
-		for index, shift in ipairs(OUTLINE) do
-			local shadow = itemButton:CreateTexture(nil, "OVERLAY", nil, 6)
-			shadow:SetPoint("TOPLEFT", mark.Icon, "TOPLEFT", shift[1], shift[2])
-			shadow:SetPoint("BOTTOMRIGHT", mark.Icon, "BOTTOMRIGHT", shift[1], shift[2])
-			shadow:SetVertexColor(0, 0, 0)
-			mark.Outline[index] = shadow
-		end
+		mark = ns.toolkit.NewMark(itemButton)
 		marks[itemButton] = mark
 	end
 	return mark
@@ -148,10 +117,7 @@ local function MarkButton(window, itemButton, item, corner, small, rowLeft)
 	-- A redraw mostly finds the same state, so the five atlas sets run only on a change.
 	if mark.state ~= state then
 		mark.state = state
-		mark.Icon:SetAtlas(ATLAS[state])
-		for _, shadow in ipairs(mark.Outline) do
-			shadow:SetAtlas(ATLAS[state])
-		end
+		mark:SetAtlas(ATLAS[state])
 		local size, overhang = small and SMALL_MARK_SIZE or MARK_SIZE, small and SMALL_OVERHANG or OVERHANG
 		local height = size * (ASPECT[state] or 1)
 		mark.Icon:SetSize(size, height)
@@ -163,9 +129,9 @@ local function MarkButton(window, itemButton, item, corner, small, rowLeft)
 	end
 	if not mark.on then
 		mark.on = true
-		mark:Show()
+		mark:SetShown(true)
 	end
-	if ns.ProbeMark then ns.ProbeMark(window, itemButton) end
+	if ns.ProbeMark then ns.ProbeMark(window, itemButton, mark.Icon) end
 end
 
 local function MarkFrame(frame)

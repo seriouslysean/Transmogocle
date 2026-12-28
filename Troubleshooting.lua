@@ -4,8 +4,8 @@ local _, ns = ...
 -- question mark shown: do the marks open on the page's test steps look right in game? Read in the pictures the rows below take.
 
 -- Rolls come at no set time, and quest rewards are gone with the quest.
-local PICTURED = { quest = true, quest_log = true, rolls = true }
--- The quest log draws its rewards before it shows them (Mainline/QuestMapFrame.lua, QuestMapFrame_ShowQuestDetails).
+local PICTURED = { vendor = true, bags = true, quest = true, rolls = true }
+-- Long enough for the window to be on the screen.
 local SHOWN_BY = 0.15
 local OPAQUE = 0.9
 -- Window to true, while its line waits.
@@ -26,12 +26,13 @@ end
 -- A row goes once its step has passed.
 if IsMacClient() then
 	ns.toolkit:PictureWhen(ns.module, {
-		{ "tm-mac", "mark shown", window = "quest" },
-		{ "tm-mac-log", "mark shown", window = "quest_log" },
 		{ "tm-roll", "mark shown", window = "rolls" },
 	})
 else
 	ns.toolkit:PictureWhen(ns.module, {
 		{ "tm-scroll", "marks drawn", window = "recipe_list", setting = "all" },
+		{ "tm-mark-vendor", "mark shown", window = "vendor" },
+		{ "tm-mark-bags", "mark shown", window = "bags" },
+		{ "tm-mark-quest", "mark shown", window = "quest" },
 	})
 end

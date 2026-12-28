@@ -7,7 +7,7 @@
 -- The module record's fields this file reads: addon, title, short, workingSection, tester (a player's build), release, once,
 -- saved, savedHeld, openOptions, state and stateCVars. It writes category and layout (RegisterModule). A field it reads is
 -- part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 166
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 167
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -537,6 +537,42 @@ function lib:SetPadChoice(module, direction, button, onHold)
 	return true
 end
 
+-- The closed vendor window goes on redrawing itself with every bag change. Left on Buyback, each redraw puts the controller's
+-- cursor on the first button of the window that has it (MerchantFrame.lua, MerchantFrame_UpdateBuybackInfo). So it hears none
+-- while it is closed and a module wants it quiet. Its own OnShow draws it anew before it hears them again.
+local VENDOR_REDRAWS = { "BAG_UPDATE", "UNIT_INVENTORY_CHANGED" }
+lib.vendorQuiet = lib.vendorQuiet or {} -- by addon, the function that says whether it wants that now
+lib.vendorStopped = lib.vendorStopped or {} -- the events stopped here
+
+-- wanted: a function read each time the window closes, so a module's Enable option counts at once.
+function lib:QuietVendor(module, wanted)
+	self.vendorQuiet[module.addon] = wanted
+	if self.vendorHooked then return end
+	self.vendorHooked = true
+	MerchantFrame:HookScript("OnHide", function(window) lib:OnVendorHide(window) end)
+	MerchantFrame:HookScript("OnShow", function(window) lib:OnVendorShow(window) end)
+end
+
+function lib:OnVendorHide(window)
+	local quiet = false
+	for _, wanted in pairs(self.vendorQuiet) do quiet = quiet or wanted() end
+	if not quiet then return end
+	for _, event in ipairs(VENDOR_REDRAWS) do
+		-- One that another addon has already stopped is that addon's to start again.
+		if window:IsEventRegistered(event) then
+			window:UnregisterEvent(event)
+			self.vendorStopped[event] = true
+		end
+	end
+end
+
+-- Registered as the window's own OnLoad does.
+function lib:OnVendorShow(window)
+	if self.vendorStopped.BAG_UPDATE then window:RegisterEvent("BAG_UPDATE") end
+	if self.vendorStopped.UNIT_INVENTORY_CHANGED then window:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player") end
+	self.vendorStopped = {}
+end
+
 -- Working builds: one listener and one log record serve every module.
 
 -- Temporary values, never saved: asked on only, and put back when something reverts them.
@@ -745,6 +781,10 @@ local function NewBurst(name, stack, addon, isError, again, ...)
 	local key = name .. tag
 	local burst, now = lib.blockBursts[key], GetTime()
 	if not burst or now - burst.at >= BURST_SECONDS then
+		-- Ended ones go, or an error whose words change each time adds one for good.
+		for old, ended in pairs(lib.blockBursts) do
+			if now - ended.at >= BURST_SECONDS then lib.blockBursts[old] = nil end
+		end
 		burst = { at = now, count = 1, nextLine = 2 }
 		lib.blockBursts[key] = burst
 		return burst

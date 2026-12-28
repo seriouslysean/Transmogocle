@@ -14,10 +14,10 @@
 
 - `Troubleshooting.lua` holds the probes. The TOC's debug block keeps it out of every tagged build.
 - Its `-- question` lines name what each probe is there to answer.
-- `Core.lua` starts the log and gives the settings on its session line.
+- `Core.lua` starts the log and gives the settings on its `state` line.
 - `Marks.lua` times each surface's pass with `Timed`. A release calls the pass itself.
 
 ## Development commands
 
 - `/transmogocle help` lists them. A tagged build has none.
-- `/boltgrip log` shows each addon's lines from this session, `log all` adds the saved sessions, and `log clear` empties them. The log is written at `/reload` or logout.
+- `/boltgrip log` shows each addon's lines from this session, `log all` adds the saved sessions, and `log clear` empties both but for this session's first line. The log is written at `/reload` or logout.

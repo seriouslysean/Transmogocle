@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Transmogocle
-## Notes: Can't remember which transmog appearances you've already collected? Transmogocle spots the ones you're missing at a glance.
+## Notes: Can't remember which transmog appearances you've already collected? Transmogocle can mark uncollected, shared and collected ones right on your items, so you can tell at a glance.
 ## Category: Jig Boltgrip's Toolkit
 ## Author: Jig Boltgrip
 ## Version: @project-version@
